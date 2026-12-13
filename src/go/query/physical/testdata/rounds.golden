@@ -1,0 +1,153 @@
+### ends_nodes
+MATCH p=(a:Person {id: $x})-[:KNOWS*]-(c:Person) WHERE a <> c AND all(n IN nodes(p) WHERE n.gender = 'male' AND n.firstName <> 'Dee') WITH DISTINCT c RETURN c.id
+Coord Projection[c.id]
+  Fetch[neo4j] in=(c) out=(c, c.id)
+    : GetProperty(c.id) [node:Person]
+    :   Argument(c)
+    Coord Distinct
+      Coord Projection[c]
+        Coord Filter(((c.gender = "male") AND (c.firstName <> "Dee")))
+          Fetch[mysql] in=(c) out=(c, c.firstName)
+            : GetProperty(c.firstName) [node:Person]
+            :   Argument(c)
+            Fetch[mongo] in=(c) out=(c, c.gender)
+              : GetProperty(c.gender) [node:Person]
+              :   Argument(c)
+              Coord Filter((a <> c))
+                RoundExpand((a)-[_r0:KNOWS*1..]-(c:Person)) seg[all(n IN nodes WHERE ((n.gender = "male") AND (n.firstName <> "Dee")))] k=2 output=ends
+                  check nodes (coord): (_rn.gender = "male")
+                  check nodes (coord): (_rn.firstName <> "Dee")
+                  exclude visited nodes
+                  round
+                    StoreQuery[neo4j] in=(_hf) out=(_hf, _seg__rseg, _ht)
+                      : VarLengthExpand((_hf)-[_rseg:KNOWS*1..2]-(_ht)) seg[all(_rv IN nodes+end WHERE NOT(_rv IN $_rseen))]
+                      :   Argument(_hf)
+                  fetch ListFetch[mysql] _rn.nodes.firstName from _rn [elem:Person]
+                  fetch ListFetch[mongo] _rn.nodes.gender from _rn [elem:Person]
+                  StoreQuery[neo4j] in=(a) out=(a)
+                    : Filter((a.id = 1))
+                    :   GetProperty(a.id) [node:Person]
+                    :     Argument(a)
+                    Coord Filter(((a.gender = "male") AND (a.firstName <> "Dee")))
+                      Fetch[mysql] in=(a) out=(a, a.firstName)
+                        : GetProperty(a.firstName) [node:Person]
+                        :   Argument(a)
+                        StoreQuery[mongo] out=(a, a.gender)
+                          : GetProperty(a.gender) [node:Person]
+                          :   EntityScan(a:Person)
+
+### ends_rels_rule
+MATCH p=(a:Person {id: $x})-[:KNOWS*1..6]-(c:Person) WHERE a <> c AND all(r IN relationships(p) WHERE r.creationDate > '2012-01-01T00:00:00Z') WITH DISTINCT c RETURN c.id
+Coord Projection[c.id]
+  Fetch[neo4j] in=(c) out=(c, c.id)
+    : GetProperty(c.id) [node:Person]
+    :   Argument(c)
+    Coord Distinct
+      Coord Projection[c]
+        Coord Filter((a <> c))
+          RoundExpand((a)-[_r0:KNOWS*1..6]-(c:Person)) seg[all(r IN rels WHERE (r.creationDate > 2012-01-01 00:00:00 +0000 UTC))] k=3 output=ends
+            rule monotone(rels.creationDate asc strict)
+            rule budget(nodes.id <= 100)
+            check rels (coord): (_rr.creationDate > 2012-01-01 00:00:00 +0000 UTC)
+            exclude prefix nodes
+            round
+              StoreQuery[neo4j] in=(_hf) out=(_hf, _seg__rseg, _ht)
+                : VarLengthExpand((_hf)-[_rseg:KNOWS*1..3]-(_ht)) seg[all(_rv IN nodes+end WHERE NOT(_rv IN $_rseen))]
+                :   Argument(_hf)
+            fetch ListFetch[neo4j] _rn.nodes.id from _rn [elem:Person]
+            fetch ListFetch[mysql] _rr.rels.creationDate from _rr [elem:KNOWS]
+            StoreQuery[neo4j] out=(a)
+              : Filter((a.id = 1))
+              :   GetProperty(a.id) [node:Person]
+              :     EntityScan(a:Person)
+
+### distance
+MATCH p=(a:Person {id: $x})-[:KNOWS*]-(c:Person) WHERE a <> c WITH c, length(p) AS len WITH c, min(len) AS d RETURN c.id, d
+Coord Projection[c.id, d]
+  Fetch[neo4j] in=(c) out=(c, c.id)
+    : GetProperty(c.id) [node:Person]
+    :   Argument(c)
+    Coord Aggregation[keys: c | min(len) AS d]
+      Coord Projection[c, length(p) AS len]
+        Coord ProjectPath(p = [a, _seg__r0, c])
+          Coord Filter((a <> c))
+            RoundExpand((a)-[_r0:KNOWS*1..]-(c:Person)) k=2 output=distance emit _seg__r0
+              exclude visited nodes
+              round
+                StoreQuery[neo4j] in=(_hf) out=(_hf, _seg__rseg, _ht)
+                  : VarLengthExpand((_hf)-[_rseg:KNOWS*1..2]-(_ht)) seg[all(_rv IN nodes+end WHERE NOT(_rv IN $_rseen))]
+                  :   Argument(_hf)
+              StoreQuery[neo4j] out=(a)
+                : Filter((a.id = 1))
+                :   GetProperty(a.id) [node:Person]
+                :     EntityScan(a:Person)
+
+### into_bidirectional
+MATCH (a:Person {id: $x}), (b:Person {id: 4}) MATCH p=(a)-[:KNOWS*]-(b) WHERE all(n IN nodes(p) WHERE n.gender = 'male') WITH a, b, length(p) AS len WITH a, b, min(len) AS d RETURN a.id, b.id, d
+Coord Projection[a.id, b.id, d]
+  Fetch[neo4j] in=(b) out=(b, b.id)
+    : GetProperty(b.id) [node:Person]
+    :   Argument(b)
+    Fetch[neo4j] in=(a) out=(a, a.id)
+      : GetProperty(a.id) [node:Person]
+      :   Argument(a)
+      Coord Aggregation[keys: a, b | min(len) AS d]
+        Coord Projection[a, b, length(p) AS len]
+          Coord ProjectPath(p = [a, _seg__r0, b])
+            Coord Filter((_vl__r0 = b))
+              RoundExpand((a)-[_r0:KNOWS*1..]-(_vl__r0:Person)) seg[all(n IN nodes WHERE (n.gender = "male"))] k=2 output=distance into b bidirectional emit _seg__r0
+                frontier adaptive_k 1..4 at 100
+                check nodes (coord): (_rn.gender = "male")
+                exclude visited nodes
+                round
+                  StoreQuery[neo4j] in=(_hf) out=(_hf, _seg__rseg, _ht)
+                    : VarLengthExpand((_hf)-[_rseg:KNOWS*1..2]-(_ht)) seg[all(_rv IN nodes+end WHERE NOT(_rv IN $_rseen))]
+                    :   Argument(_hf)
+                fetch ListFetch[mongo] _rn.nodes.gender from _rn [elem:Person]
+                StoreQuery[mongo] in=(b) out=(b)
+                  : Filter((b.gender = "male"))
+                  :   GetProperty(b.gender) [node:Person]
+                  :     Argument(b)
+                  StoreQuery[mongo] in=(a) out=(a)
+                    : Filter((a.gender = "male"))
+                    :   GetProperty(a.gender) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a, b)
+                      : NodeHashJoin[cartesian]
+                      :   Filter((a.id = 1))
+                      :     GetProperty(a.id) [node:Person]
+                      :       EntityScan(a:Person)
+                      :   Filter((b.id = 4))
+                      :     GetProperty(b.id) [node:Person]
+                      :       EntityScan(b:Person)
+
+### paths
+MATCH p=(a:Person {id: $x})-[:KNOWS*1..4]-(c:Person) WHERE all(n IN nodes(p) WHERE n.lastName <> 'Lee') RETURN c.id, length(p) AS len
+Coord Projection[c.id, length(p) AS len]
+  Fetch[neo4j] in=(c) out=(c, c.id)
+    : GetProperty(c.id) [node:Person]
+    :   Argument(c)
+    Coord ProjectPath(p = [a, _seg__r0, c])
+      StoreQuery[neo4j] in=(c) out=(c)
+        : Filter((c.lastName <> "Lee"))
+        :   GetProperty(c.lastName) [node:Person]
+        :     Argument(c)
+        RoundExpand((a)-[_r0:KNOWS*1..4]-(c:Person)) seg[all(n IN nodes WHERE (n.lastName <> "Lee"))] k=2 output=paths emit _seg__r0
+          rule simple(nodes)
+          frontier top_n 10 by birthday desc
+          frontier limit 50
+          check nodes (neo4j): (_rn.lastName <> "Lee")
+          exclude prefix relationships
+          round
+            StoreQuery[neo4j] in=(_hf) out=(_hf, _seg__rseg, _ht)
+              : VarLengthExpand((_hf)-[_rseg:KNOWS*1..2]-(_ht)) seg[all(n IN nodes+end WHERE (n.lastName <> "Lee")) AND all(_rv IN rels WHERE NOT(_rv IN $_rseen))]
+              :   Argument(_hf)
+          fetch ListFetch[neo4j] _rn.nodes.birthday from _rn [elem:Person]
+          fetch ListFetch[neo4j] _rn.nodes.lastName from _rn [elem:Person]
+          StoreQuery[neo4j] out=(a)
+            : Filter((a.id = 1))
+            :   GetProperty(a.id) [node:Person]
+            :     Filter((a.lastName <> "Lee"))
+            :       GetProperty(a.lastName) [node:Person]
+            :         EntityScan(a:Person)
+

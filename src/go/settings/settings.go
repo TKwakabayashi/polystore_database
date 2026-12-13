@@ -103,6 +103,11 @@ var KVBatchKeys = 1024
 // or one chunk of ids; chunks themselves run StoreFetchParallelism at a time). 1 means serial.
 var KVFetchParallelism = 4
 
+// KVIndex is how a key-value store uses its reverse index for a scan whose condition it can answer: "seek" reads
+// only the matching range, "scan" reads the whole index of the property (one key per entity, the cost of a
+// table scan), "off" reads every entity key of the label (one key per property).
+var KVIndex = "seek"
+
 // ===== Migration =====
 // MigrationDeleteSource deletes the source after a successful migration (lab workflow).
 var MigrationDeleteSource = true

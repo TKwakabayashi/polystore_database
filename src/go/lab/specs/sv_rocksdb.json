@@ -1,0 +1,12 @@
+{
+  "name": "sv_rocksdb",
+  "mode": "run",
+  "workloads": ["SVP1", "SVP3", "SVP2", "SVC1", "SVP4", "SVP5", "SVP6", "SVP7", "SVC2", "SVS3"],
+  "placements": ["neo4j", "rocksdb"],
+  "models": ["bulk"],
+  "warmup": 1,
+  "trials": 5,
+  "timeout": "600s",
+  "verify": true,
+  "docker_project": "polystore-surveillance_28d"
+}

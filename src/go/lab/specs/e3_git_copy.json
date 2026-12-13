@@ -1,0 +1,11 @@
+{
+  "name": "e3_git_copy",
+  "mode": "run",
+  "workloads": ["GIT4"],
+  "placements": ["mysql", "mongo", "clickhouse", "cassandra", "kvs"],
+  "models": ["bulk"],
+  "migrate": [{"kind": "node", "entity": "Commit", "props": ["message", "subject", "deletions", "files_changed"]}],
+  "warmup": 0,
+  "trials": 1,
+  "timeout": "60s"
+}

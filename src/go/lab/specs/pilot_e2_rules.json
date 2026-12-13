@@ -1,0 +1,16 @@
+{
+  "name": "pilot_e2_rules",
+  "mode": "run",
+  "workloads": ["RB1", "RB2", "RC1", "RBI1"],
+  "placements": ["neo4j", "mysql", "mongo", "clickhouse", "cassandra", "kvs"],
+  "models": ["bulk"],
+  "tunings": [
+    {"label": "k1", "path_preds": "rounds", "rounds": {"k": 1}},
+    {"label": "k2", "path_preds": "rounds", "rounds": {"k": 2}}
+  ],
+  "warmup": 1,
+  "trials": 3,
+  "timeout": "120s",
+  "verify": true,
+  "oracle_rows": true
+}

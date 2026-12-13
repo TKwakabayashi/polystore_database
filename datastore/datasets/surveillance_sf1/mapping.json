@@ -1,0 +1,383 @@
+{
+  "labels": {
+    "Camera": [
+      "Camera"
+    ],
+    "Capture": [
+      "Capture"
+    ],
+    "Identifier": [
+      "Identifier"
+    ],
+    "Image": [
+      "Image"
+    ],
+    "ObjectId": [
+      "ObjectId"
+    ],
+    "ObjectIdSet": [
+      "ObjectIdSet"
+    ],
+    "ObjectIdentification": [
+      "ObjectIdentification"
+    ],
+    "PersonId": [
+      "PersonId"
+    ],
+    "PersonIdSet": [
+      "PersonIdSet"
+    ],
+    "PersonIdentification": [
+      "PersonIdentification"
+    ],
+    "Stakeholder": [
+      "Stakeholder"
+    ]
+  },
+  "entities": {
+    "Camera": {
+      "labels": [
+        "Camera"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "latitude": {
+          "type": "double",
+          "database": [
+            "graph"
+          ]
+        },
+        "longitude": {
+          "type": "double",
+          "database": [
+            "graph"
+          ]
+        },
+        "radius": {
+          "type": "double",
+          "database": [
+            "graph"
+          ]
+        }
+      },
+      "references": {}
+    },
+    "Capture": {
+      "labels": [
+        "Capture"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "start_time": {
+          "type": "datetime",
+          "database": [
+            "graph"
+          ]
+        },
+        "end_time": {
+          "type": "datetime",
+          "database": [
+            "graph"
+          ]
+        }
+      },
+      "references": {}
+    },
+    "Identifier": {
+      "labels": [
+        "Identifier"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "method": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "threshold": {
+          "type": "int",
+          "database": [
+            "graph"
+          ]
+        }
+      },
+      "references": {}
+    },
+    "Image": {
+      "labels": [
+        "Image"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "data": {
+          "type": "bytes",
+          "database": [
+            "graph"
+          ]
+        }
+      },
+      "references": {}
+    },
+    "ObjectId": {
+      "labels": [
+        "ObjectId"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "stakeholder": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        }
+      },
+      "references": {}
+    },
+    "ObjectIdSet": {
+      "labels": [
+        "ObjectIdSet"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "ids": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "count": {
+          "type": "int",
+          "database": [
+            "graph"
+          ]
+        }
+      },
+      "references": {}
+    },
+    "ObjectIdentification": {
+      "labels": [
+        "ObjectIdentification"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "start_time": {
+          "type": "datetime",
+          "database": [
+            "graph"
+          ]
+        },
+        "end_time": {
+          "type": "datetime",
+          "database": [
+            "graph"
+          ]
+        }
+      },
+      "references": {}
+    },
+    "PersonId": {
+      "labels": [
+        "PersonId"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "stakeholder": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        }
+      },
+      "references": {}
+    },
+    "PersonIdSet": {
+      "labels": [
+        "PersonIdSet"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "ids": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "count": {
+          "type": "int",
+          "database": [
+            "graph"
+          ]
+        }
+      },
+      "references": {}
+    },
+    "PersonIdentification": {
+      "labels": [
+        "PersonIdentification"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "start_time": {
+          "type": "datetime",
+          "database": [
+            "graph"
+          ]
+        },
+        "end_time": {
+          "type": "datetime",
+          "database": [
+            "graph"
+          ]
+        }
+      },
+      "references": {}
+    },
+    "Stakeholder": {
+      "labels": [
+        "Stakeholder"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "database": [
+            "graph"
+          ]
+        }
+      },
+      "references": {}
+    }
+  },
+  "relationships": {
+    "ACTED_ON_BEHALF_OF": {
+      "labels": [
+        "ACTED_ON_BEHALF_OF"
+      ],
+      "properties": {}
+    },
+    "CONTAINS": {
+      "labels": [
+        "CONTAINS"
+      ],
+      "properties": {}
+    },
+    "USED": {
+      "labels": [
+        "USED"
+      ],
+      "properties": {
+        "time": {
+          "type": "datetime",
+          "database": [
+            "graph"
+          ]
+        }
+      }
+    },
+    "WAS_ASSOCIATED_WITH": {
+      "labels": [
+        "WAS_ASSOCIATED_WITH"
+      ],
+      "properties": {}
+    },
+    "WAS_DERIVED_FROM": {
+      "labels": [
+        "WAS_DERIVED_FROM"
+      ],
+      "properties": {}
+    },
+    "WAS_GENERATED_BY": {
+      "labels": [
+        "WAS_GENERATED_BY"
+      ],
+      "properties": {
+        "time": {
+          "type": "datetime",
+          "database": [
+            "graph"
+          ]
+        }
+      }
+    }
+  }
+}

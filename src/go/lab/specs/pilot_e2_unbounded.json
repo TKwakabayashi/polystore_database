@@ -1,0 +1,18 @@
+{
+  "name": "pilot_e2_unbounded",
+  "mode": "run",
+  "workloads": ["RA1L"],
+  "placements": ["neo4j", "mysql", "mongo", "clickhouse", "cassandra", "kvs"],
+  "models": ["bulk"],
+  "tunings": [
+    {"label": "stepwise", "path_preds": "stepwise"},
+    {"label": "k1", "path_preds": "rounds", "rounds": {"k": 1}},
+    {"label": "k2", "path_preds": "rounds", "rounds": {"k": 2}}
+  ],
+  "warmup": 1,
+  "trials": 3,
+  "timeout": "120s",
+  "verify": true,
+  "oracle_rows": true,
+  "neo4j_cypher": "MATCH (a:Person {id: $personId}), (f:Person) WHERE a <> f MATCH p = shortestPath((a)-[:KNOWS*]-(f)) WHERE all(n IN nodes(p) WHERE n.gender = $gender) RETURN f.id"
+}

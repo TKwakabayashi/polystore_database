@@ -32,6 +32,21 @@ type MultiGetter interface {
 	MultiGet(keys [][]byte, sorted bool) (vals [][]byte, found []bool, err error)
 }
 
+// ReadCounter is a KV that reports read counters since it opened: "block_cache_hit" / "block_cache_miss"
+// (block lookups) and "read_bytes" (bytes read from table files, from the OS page cache or the disk), where it
+// keeps them, plus its own counters.
+type ReadCounter interface {
+	ReadCounters() (map[string]int64, error)
+}
+
+// Flusher is a KV that writes what it holds in memory to its table files, so reads after a bulk write go
+// through the block cache and the files as on a store loaded earlier. LevelDB compacts the key ranges of
+// prefixes (goleveldb writes its memtable out when a compaction range overlaps it; no prefixes: everything);
+// RocksDB flushes its memtable.
+type Flusher interface {
+	Flush(prefixes [][]byte) error
+}
+
 // GetMany reads keys with one MultiGet when kv supports it, otherwise with a Get per key.
 func GetMany(kv KV, keys [][]byte, sorted bool) ([][]byte, []bool, error) {
 	if m, ok := kv.(MultiGetter); ok {
@@ -86,9 +101,9 @@ func (rg *Registry) KV(k kind.Kind) (KV, bool) {
 func openKV(ctx context.Context, cfg Config, k kind.Kind) (Store, error) {
 	switch k {
 	case kind.LevelDB:
-		return openLevelDB(ctx, cfg.KVPath(k))
+		return openLevelDB(ctx, cfg.KVPath(k), cfg.kvBlockCacheMB(k))
 	case kind.RocksDB:
-		return openRocksDB(ctx, cfg.KVPath(k))
+		return openRocksDB(ctx, cfg.KVPath(k), cfg.kvBlockCacheMB(k))
 	}
 	return nil, fmt.Errorf("%s is not a key-value store", k)
 }
@@ -112,13 +127,41 @@ func (cfg Config) KVPath(k kind.Kind) string { return cfg.Layout().KVDir(k) }
 
 type LevelDBStore struct{ db *leveldb.DB }
 
-func openLevelDB(_ context.Context, path string) (*LevelDBStore, error) {
-	db, err := leveldb.OpenFile(path, nil)
+func openLevelDB(_ context.Context, path string, blockCacheMB int) (*LevelDBStore, error) {
+	var o *opt.Options
+	if blockCacheMB > 0 {
+		o = &opt.Options{BlockCacheCapacity: blockCacheMB * opt.MiB}
+	}
+	db, err := leveldb.OpenFile(path, o)
 	if err != nil {
 		return nil, fmt.Errorf("leveldb open: %w", err)
 	}
 	return &LevelDBStore{db: db}, nil
 }
+
+// Flush compacts the key ranges of prefixes (all keys when none), writing the memtable out first.
+func (s *LevelDBStore) Flush(prefixes [][]byte) error {
+	if len(prefixes) == 0 {
+		return s.db.CompactRange(util.Range{})
+	}
+	for _, p := range prefixes {
+		if err := s.db.CompactRange(*util.BytesPrefix(p)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ReadCounters reports the bytes read from table files ("read_bytes") and the size of the block cache
+// ("block_cache_size", 8 MiB unless KVConfig sets it). goleveldb v1.0.0 does not count block cache hits.
+func (s *LevelDBStore) ReadCounters() (map[string]int64, error) {
+	var st leveldb.DBStats
+	if err := s.db.Stats(&st); err != nil {
+		return nil, err
+	}
+	return map[string]int64{"read_bytes": int64(st.IORead), "block_cache_size": int64(st.BlockCacheSize)}, nil
+}
+
 func (s *LevelDBStore) Kind() kind.Kind               { return kind.LevelDB }
 func (s *LevelDBStore) DB() *leveldb.DB               { return s.db }
 func (s *LevelDBStore) Close(_ context.Context) error { return s.db.Close() }

@@ -73,3 +73,34 @@ func num(v any) int64 {
 	f, _ := v.(float64)
 	return int64(f)
 }
+
+// wtCache are the WiredTiger cache counters (serverStatus wiredTiger.cache) CacheCounters reads.
+var wtCache = []string{"pages requested from the cache", "pages read into cache", "bytes read into cache"}
+
+// CacheCounters reads the WiredTiger cache counters (server-wide; stores.CacheCounter).
+func (DB) CacheCounters(ctx context.Context, reg *conn.Registry) (map[string]int64, error) {
+	db, ok := reg.Mongo()
+	if !ok {
+		return nil, fmt.Errorf("executor: mongo not connected")
+	}
+	var raw bson.Raw
+	if err := db.RunCommand(ctx, bson.D{{Key: "serverStatus", Value: 1}}).Decode(&raw); err != nil {
+		return nil, fmt.Errorf("mongo serverStatus: %w", err)
+	}
+	out := make(map[string]int64, len(wtCache))
+	for _, k := range wtCache {
+		if v, err := raw.LookupErr("wiredTiger", "cache", k); err == nil {
+			if n, ok := v.AsInt64OK(); ok {
+				out[k] = n
+			}
+		}
+	}
+	return out, nil
+}
+
+// CacheSummary: misses are the pages read into the cache, hits the other page requests, and bytes the bytes
+// read into the cache.
+func (DB) CacheSummary(d map[string]int64) (hits, misses, readBytes int64) {
+	misses = d["pages read into cache"]
+	return d["pages requested from the cache"] - misses, misses, d["bytes read into cache"]
+}

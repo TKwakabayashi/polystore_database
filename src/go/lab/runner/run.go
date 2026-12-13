@@ -6,12 +6,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/rand"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"polystore_database/src/go/base/codec"
 	"polystore_database/src/go/base/kind"
 	"polystore_database/src/go/catalog"
 	"polystore_database/src/go/data/migrate"
@@ -25,8 +28,9 @@ import (
 )
 
 // RunSpec runs the experiment in specPath and writes, under outDir/<date>_<name>/: runs.csv (one row per
-// trial, with the Neo4j baseline when verifying), migrations.csv, plans.txt, spans.csv (profile mode or
-// store profiles), l4/*.json (store profiles), pprof/ (Pprof), and copies of the spec and options.
+// trial, with the Neo4j baseline when verifying), oracle.json (expected results, when verifying),
+// migrations.csv, plans.txt, spans.csv (profile mode or store profiles), l4/*.json (store profiles),
+// pprof/ (Pprof), and copies of the spec and options.
 func RunSpec(ctx context.Context, cfg conn.Config, specPath, outDir string) (string, error) {
 	s, err := LoadSpec(specPath)
 	if err != nil {
@@ -53,6 +57,12 @@ func RunSpec(ctx context.Context, cfg conn.Config, specPath, outDir string) (str
 		_ = os.WriteFile(filepath.Join(dir, "options.json"), b, 0o644)
 	}
 	r := &specRun{s: s, cfg: cfg, dir: dir, runID: time.Now().Format("2006-01-02T15:04:05")}
+	if s.PlacementOrder == "shuffle" {
+		if s.Seed == 0 {
+			s.Seed = time.Now().UnixNano()
+		}
+		r.rng = rand.New(rand.NewSource(s.Seed))
+	}
 	var closers []func()
 	defer func() {
 		for _, c := range closers {
@@ -77,6 +87,21 @@ func RunSpec(ctx context.Context, cfg conn.Config, specPath, outDir string) (str
 			return dir, err
 		}
 	}
+	if s.DockerProject != "" {
+		if r.containers, err = open("containers.csv", containerHeader); err != nil {
+			return dir, err
+		}
+	}
+	if s.Background != nil {
+		if r.background, err = open("background.csv", backgroundHeader); err != nil {
+			return dir, err
+		}
+	}
+	if s.usesRounds() {
+		if r.rounds, err = open("rounds.csv", roundHeader); err != nil {
+			return dir, err
+		}
+	}
 	plans, err := os.Create(filepath.Join(dir, "plans.txt"))
 	if err != nil {
 		return dir, err
@@ -92,12 +117,23 @@ func RunSpec(ctx context.Context, cfg conn.Config, specPath, outDir string) (str
 	if r.base, err = catalog.LoadRecord(cfg.MappingPath()); err != nil {
 		return dir, err
 	}
+	r.saved = map[string]oracleEntry{}
+	if s.OracleFrom != "" {
+		if r.loaded, err = loadOracle(s.OracleFrom); err != nil {
+			return dir, err
+		}
+	}
 	reg, err := conn.NewRegistry(ctx, cfg)
 	if err != nil {
 		return dir, err
 	}
-	defer reg.Close(ctx)
-	r.sess = dbs.NewSession(reg)
+	r.reg, r.sess = reg, dbs.NewSession(reg)
+	defer func() { _ = r.reg.Close(ctx) }() // coldStart may replace the registry
+	if err := r.writeEnvironment(ctx); err != nil {
+		fmt.Printf("environment.json: %v\n", err)
+	}
+	r.copyRecord("")
+	defer r.copyRecord("_end")
 	for _, w := range s.Workloads {
 		if err := r.workload(ctx, w); err != nil {
 			return dir, err
@@ -113,11 +149,18 @@ type specRun struct {
 	dir, runID       string
 	runs, migs       *csv.Writer
 	spans            *csv.Writer
+	containers       *csv.Writer // with DockerProject
+	background       *csv.Writer // with Background
 	plans            *os.File
 	base             *catalog.MappingDictionary
+	reg              *conn.Registry // also used by the copies (key-value stores cannot be opened twice)
 	sess             *dbs.Session
-	oracle           map[string]string // query/case -> canonical Neo4j rows
-	wname, qv, label string            // the condition being run (for rows and spans)
+	oracle           map[string]string   // query/case -> hash of the expected rows (rowsHash)
+	expected         map[string][]string // query/case -> the expected rows (canonRowList), when kept
+	rounds           *csv.Writer         // with a rounds tuning
+	loaded, saved    map[string]oracleEntry
+	rng              *rand.Rand // shuffles placements (PlacementOrder shuffle)
+	wname, qv, label string     // the condition being run (for rows and spans)
 	params           map[string]string
 }
 
@@ -132,29 +175,50 @@ func (r *specRun) workload(ctx context.Context, w string) error {
 		}
 		return current
 	}
-	// The baseline runs before any copy, on the data as it is.
-	r.oracle = map[string]string{}
-	if s.Verify && r.cfg.Neo4j != nil {
+	// The baseline runs before any copy, on the data as it is (or comes from an earlier run's oracle.json). Neo4j
+	// runs the spec's neo4j_cypher, else the workload's oracle Cypher (its rounds rules written in Cypher), else
+	// the workload's Cypher.
+	r.oracle, r.expected = map[string]string{}, map[string][]string{}
+	oracleCypher, hasOracle := workload.OracleQuery(w)
+	if s.OracleFrom != "" || (s.Verify && r.cfg.Neo4j != nil) {
 		current, params0, _ := def(migrate.ModeGraphToRdb, false)
 		for _, q := range s.Queries {
 			for _, c := range s.Cases {
 				r.qv, r.label, r.params = q, c.Label, mergeParams(params0, c.Params)
 				cy := cypherOf(q, current)
-				if s.Neo4jCypher != "" {
-					cy = s.Neo4jCypher
+				if s.OracleFrom != "" {
+					r.useOracle(cy)
+					continue
 				}
-				if err := r.baseline(ctx, cy); err != nil {
+				ncy := cy
+				if hasOracle && q == queryCurrent {
+					ncy = oracleCypher
+				}
+				if s.Neo4jCypher != "" {
+					ncy = s.Neo4jCypher
+				}
+				if err := r.baseline(ctx, ncy, cy); err != nil {
 					return err
 				}
 			}
 		}
+		if len(r.saved) > 0 {
+			if err := writeOracle(r.dir, r.saved); err != nil {
+				return err
+			}
+		}
 	}
-	for _, place := range s.Placements {
+	places := slices.Clone(s.Placements)
+	if r.rng != nil {
+		r.rng.Shuffle(len(places), func(i, j int) { places[i], places[j] = places[j], places[i] })
+		fmt.Printf("[%s] placement order: %s (seed %d)\n", w, strings.Join(places, ", "), s.Seed)
+	}
+	for _, place := range places {
 		target, _ := placementStore(place)
 		mode := migrate.ModeOf(kind.Neo4j, target)
 		current, params0, wmigs := def(mode, target != kind.Neo4j)
 		if len(s.Migrate) > 0 {
-			wmigs = s.migrations()
+			wmigs = s.Migrations()
 		}
 		md := r.base
 		if target != kind.Neo4j {
@@ -165,15 +229,20 @@ func (r *specRun) workload(ctx context.Context, w string) error {
 			for i := range wmigs {
 				wmigs[i].Mode, wmigs[i].DeleteSource = mode, false
 			}
-			res, err := migrate.Run(ctx, r.cfg, wmigs)
-			if err != nil {
-				return fmt.Errorf("%s: copy to %s: %w", w, target, err)
+			copies := toCopy(r.base, wmigs, target)
+			if len(copies) > 0 {
+				res, err := migrate.RunWith(ctx, r.cfg, r.reg, copies)
+				if err != nil {
+					return fmt.Errorf("%s: copy to %s: %w", w, target, err)
+				}
+				for i, m := range res {
+					_ = r.migs.Write([]string{r.runID, s.Name, w, target.String(), m.Entity, fmt.Sprint(copies[i].Properties),
+						strconv.Itoa(m.Count), ms(m.Duration)})
+				}
+				r.migs.Flush()
+				r.flushTarget(ctx, target, copies)
 			}
-			for _, m := range res {
-				_ = r.migs.Write([]string{r.runID, s.Name, w, target.String(), m.Entity, fmt.Sprint(wmigs[0].Properties),
-					strconv.Itoa(m.Count), ms(m.Duration)})
-			}
-			r.migs.Flush()
+			var err error
 			if md, err = placedFor(r.base, wmigs); err != nil {
 				return err
 			}
@@ -197,56 +266,96 @@ func (r *specRun) workload(ctx context.Context, w string) error {
 	return nil
 }
 
-// baseline runs cypher on Neo4j as is (warmup + trials) and keeps the canonical rows for matching.
-func (r *specRun) baseline(ctx context.Context, cypher string) error {
+// baseline runs neo4jCypher on Neo4j as is (warmup + trials) and keeps the hash of its rows for matching and
+// for oracle.json (recorded under the workload's cypher).
+func (r *specRun) baseline(ctx context.Context, neo4jCypher, cypher string) error {
 	s := r.s
 	key := r.qv + "/" + r.label
 	for trial := -*s.Warmup + 1; trial <= *s.Trials; trial++ {
+		mem := r.startMemory(ctx)
 		tctx, cancel := context.WithTimeout(ctx, s.timeout)
-		res, err := RunNeo4j(tctx, *r.cfg.Neo4j, cypher, toValuedParams(r.params))
+		res, err := RunNeo4j(tctx, *r.cfg.Neo4j, neo4jCypher, toValuedParams(r.params))
 		cancel()
+		m := r.stopMemory(ctx, mem)
 		st := runStatus(err)
 		if trial > 0 || err != nil {
-			r.row("neo4j", "cypher", "-", 0, 0, trial, res, "", st)
+			r.row("neo4j", "cypher", "-", 0, 0, trial, res, "", st, m, "", "")
 		}
 		if err != nil {
 			fmt.Printf("[%s/%s] neo4j: %v\n", r.wname, key, err)
 			if !r.neo4jAlive(ctx) {
-				return fmt.Errorf("neo4j does not answer: %w", err)
+				return fmt.Errorf("neo4j does not answer%s: %w", r.containerState(ctx, "neo4j"), err)
 			}
 			return nil
 		}
-		r.oracle[key] = canonRows(res.Rows)
+		h := rowsHash(res.Rows)
+		r.oracle[key] = h
+		e := oracleEntry{Workload: r.wname, Query: r.qv, Case: r.label, Cypher: cypher, Params: r.params,
+			Rows: res.RowCount(), Hash: h}
+		if s.OracleRows || s.usesRounds() {
+			r.expected[key] = canonRowList(res.Rows)
+		}
+		if s.OracleRows {
+			e.Canon = r.expected[key]
+		}
+		r.saved[oracleKey(r.wname, r.qv, r.label)] = e
 	}
 	r.runs.Flush()
 	return nil
 }
 
-// condition runs one model x tuning on a placement: warmup + trials, then the store-profile trial.
-// A failed run is recorded with its status and ends the condition; a Neo4j that stopped answering ends
-// the experiment.
+// condition runs one model x tuning on a placement: a cold start when the spec asks, warmup + trials (with the
+// background load, if any) and the store-profile trial before the warmup or after the trials; container numbers
+// are written before and after. A failed run is recorded with its status and ends the condition; a Neo4j that
+// stopped answering ends the experiment.
 func (r *specRun) condition(ctx context.Context, md *catalog.MappingDictionary, place string, target kind.Kind, model string, t Tuning, cypher string) error {
 	s := r.s
 	popt, eopt := t.options(r.wname, place, model)
 	eopt.Breakdown = s.Mode == "profile"
+	pl := target.String()
+	sem := "" // how a rounds configuration's results relate to the Cypher's (runs.csv semantics)
+	if c := popt.Physical.Rounds; c != nil {
+		sem = c.Semantics().String()
+	}
+	if err := r.coldStart(ctx); err != nil {
+		return fmt.Errorf("cold start: %w", err)
+	}
+	r.snapshotContainers(ctx, pl, model, t.Label, "before")
+	defer r.snapshotContainers(ctx, pl, model, t.Label, "after")
+	bg := r.newBackground(md, place, model, t)
+	defer r.stopBackground(bg, pl, model, t.Label)
+	if s.StoreProfile && s.StoreProfileFirst {
+		if s.Background != nil && s.Background.WithProfile {
+			bg.resume(ctx)
+		}
+		if err := r.storeProfiles(ctx, md, pl, model, t.Label, cypher, popt, eopt, true, bg); err != nil {
+			return err
+		}
+	}
+	bg.resume(ctx)
 	var prof *profileSession
 	for trial := -*s.Warmup + 1; trial <= *s.Trials; trial++ {
 		if trial == 1 && s.Pprof {
 			prof = startProfile(filepath.Join(r.dir, "pprof"),
-				strings.Join([]string{r.wname, r.qv, r.label, target.String(), model, t.Label}, "_"))
+				strings.Join([]string{r.wname, r.qv, r.label, pl, model, t.Label}, "_"))
 		}
+		mem := r.startMemory(ctx)
 		tctx, cancel := context.WithTimeout(ctx, s.timeout)
 		res, err := query.Run(tctx, r.sess, md, cypher, r.params, popt, eopt)
 		cancel()
+		m := r.stopMemory(ctx, mem)
 		st := runStatus(err)
-		match := ""
+		match, recall := "", ""
 		if want, ok := r.oracle[r.qv+"/"+r.label]; ok && err == nil {
-			match = strconv.FormatBool(canonRows(res.Rows) == want)
+			match, recall = compareRows(res.Rows, want, r.expected[r.qv+"/"+r.label])
 		}
 		if trial > 0 || err != nil {
-			r.row(target.String(), model, t.Label, eopt.VectorSize, eopt.MaterializeChunkSize, trial, res, match, st)
+			r.row(pl, model, t.Label, eopt.VectorSize, eopt.MaterializeChunkSize, trial, res, match, st, m, sem, recall)
 			if r.spans != nil && err == nil {
-				r.writeSpans(target.String(), model, t.Label, strconv.Itoa(trial), res)
+				r.writeSpans(pl, model, t.Label, strconv.Itoa(trial), res)
+			}
+			if r.rounds != nil && err == nil {
+				r.writeRounds(pl, model, t.Label, strconv.Itoa(trial), res)
 			}
 		}
 		if err != nil {
@@ -254,26 +363,59 @@ func (r *specRun) condition(ctx context.Context, md *catalog.MappingDictionary, 
 			r.runs.Flush()
 			fmt.Printf("[%s/%s/%s @%s %s %s] %s: %v\n", r.wname, r.qv, r.label, target, model, t.Label, st, err)
 			if !r.neo4jAlive(ctx) {
-				return fmt.Errorf("neo4j does not answer: %w", err)
+				return fmt.Errorf("neo4j does not answer%s: %w", r.containerState(ctx, "neo4j"), err)
 			}
 			return nil
 		}
 	}
 	prof.Stop()
 	r.runs.Flush()
-	if s.StoreProfile {
-		popt2 := eopt
-		popt2.Breakdown, popt2.StoreProfile = false, true
-		tctx, cancel := context.WithTimeout(ctx, s.timeout)
-		res, err := query.Run(tctx, r.sess, md, cypher, r.params, popt, popt2)
-		cancel()
-		if err != nil {
-			fmt.Printf("[%s @%s %s] store profile: %v\n", r.wname, target, model, err)
-			return nil
-		}
-		return r.writeStoreProfiles(target.String(), model, t.Label, res)
+	if s.StoreProfile && !s.StoreProfileFirst {
+		return r.storeProfiles(ctx, md, pl, model, t.Label, cypher, popt, eopt, false, bg)
 	}
 	return nil
+}
+
+// storeProfiles runs the store-profile trial StoreProfileTrials times (trials l4, l4-2, ...). Before the warmup
+// (first), every repeat after the first starts with a cold start when the spec asks for one; a running
+// background load pauses around it.
+func (r *specRun) storeProfiles(ctx context.Context, md *catalog.MappingDictionary, place, model, tuning, cypher string, popt query.PlanOptions, eopt exec.ExecOptions, first bool, bg *background) error {
+	for k := 1; k <= r.s.StoreProfileTrials; k++ {
+		if first && k > 1 && (len(r.s.ColdRestart) > 0 || r.s.DropOSCache) {
+			running := bg != nil && bg.running
+			bg.pause()
+			if err := r.coldStart(ctx); err != nil {
+				return fmt.Errorf("cold start: %w", err)
+			}
+			if running {
+				bg.resume(ctx)
+			}
+		}
+		trial := "l4"
+		if k > 1 {
+			trial = "l4-" + strconv.Itoa(k)
+		}
+		if err := r.storeProfile(ctx, md, place, model, tuning, trial, cypher, popt, eopt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// storeProfile runs one store-profile trial (L4) and writes the stores' reports. A failed run is reported only.
+func (r *specRun) storeProfile(ctx context.Context, md *catalog.MappingDictionary, place, model, tuning, trial, cypher string, popt query.PlanOptions, eopt exec.ExecOptions) error {
+	eopt.Breakdown, eopt.StoreProfile = false, true
+	if r.s.StoreProfileSerialKV {
+		eopt.KVFetchParallelism = 1
+	}
+	tctx, cancel := context.WithTimeout(ctx, r.s.timeout)
+	res, err := query.Run(tctx, r.sess, md, cypher, r.params, popt, eopt)
+	cancel()
+	if err != nil {
+		fmt.Printf("[%s @%s %s] store profile: %v\n", r.wname, place, model, err)
+		return nil
+	}
+	return r.writeStoreProfiles(place, model, tuning, trial, res)
 }
 
 // neo4jAlive reports whether Neo4j still answers.
@@ -334,4 +476,45 @@ func placedFor(base *catalog.MappingDictionary, migs []migrate.MigrationConfig) 
 		}
 	}
 	return md, nil
+}
+
+// toCopy returns the migrations whose columns the record does not place on target yet; the others were copied or
+// moved there earlier (a store prepared for a condition) and are read as they are.
+func toCopy(md *catalog.MappingDictionary, migs []migrate.MigrationConfig, target kind.Kind) []migrate.MigrationConfig {
+	var out []migrate.MigrationConfig
+	for _, m := range migs {
+		if md.CheckDatastore(m.ObjType, m.Entity, m.Properties, target.String()) {
+			fmt.Printf("%s %v already on %s, copy skipped\n", m.Entity, m.Properties, target)
+			continue
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// flushTarget writes what a copy left in the destination's memory (memtables) to its files, so the reads that
+// follow go through its caches and files as on a store loaded earlier.
+func (r *specRun) flushTarget(ctx context.Context, target kind.Kind, copies []migrate.MigrationConfig) {
+	start := time.Now()
+	switch target {
+	case kind.LevelDB, kind.RocksDB:
+		kv, ok := r.reg.KV(target)
+		f, can := kv.(conn.Flusher)
+		if !ok || !can {
+			return
+		}
+		var prefixes [][]byte
+		for _, m := range copies {
+			prefixes = append(prefixes, codec.EntityPrefix(m.Entity), codec.IndexPrefix(m.Entity))
+		}
+		if err := f.Flush(prefixes); err != nil {
+			fmt.Printf("%s: flush: %v\n", target, err)
+			return
+		}
+	case kind.Cassandra:
+		r.flushCassandra(ctx)
+	default:
+		return
+	}
+	fmt.Printf("%s: flushed after the copy in %s\n", target, time.Since(start).Round(time.Millisecond))
 }

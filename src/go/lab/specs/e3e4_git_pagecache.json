@@ -1,0 +1,18 @@
+{
+  "name": "e3e4_git_pagecache",
+  "mode": "profile",
+  "workloads": ["GIT2"],
+  "placements": ["neo4j", "mysql", "rocksdb"],
+  "models": ["bulk"],
+  "tunings": [
+    {"label": "post", "path_preds": "post"},
+    {"label": "stepwise", "path_preds": "stepwise"}
+  ],
+  "warmup": 1,
+  "trials": 5,
+  "timeout": "180s",
+  "verify": true,
+  "store_profile": true,
+  "store_profile_serial_kv": true,
+  "docker_project": "polystore-git_log"
+}

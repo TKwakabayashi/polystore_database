@@ -1,6 +1,9 @@
 package stores
 
-import "context"
+import (
+	"context"
+	"fmt"
+)
 
 // KVFetch is how a key-value store reads the values of one query. The executor sets it on the context
 // (ExecOptions), so the stores do not depend on settings.
@@ -10,6 +13,34 @@ type KVFetch struct {
 	BatchKeys int
 	// Parallelism is the number of batches read at once inside one query (1 = serial).
 	Parallelism int
+	// Index is how a scan with an indexable condition finds its entities.
+	Index KVIndex
+}
+
+// KVIndex is how a key-value store uses its reverse index for a scan whose condition it can answer
+// (KVSQuery.PrimaryEq / PrimaryRange). The condition is still applied to the values, so every mode gives the
+// same rows.
+type KVIndex string
+
+const (
+	// KVIndexSeek reads only the range of the reverse index that matches (the default; "" means this too).
+	KVIndexSeek KVIndex = "seek"
+	// KVIndexScan reads the whole reverse index of the condition's property: one key per entity, like a table
+	// scan without an index.
+	KVIndexScan KVIndex = "scan"
+	// KVIndexOff ignores the index and reads every entity key of the label (one key per property).
+	KVIndexOff KVIndex = "off"
+)
+
+// ParseKVIndex checks a KVIndex name ("" is seek).
+func ParseKVIndex(s string) (KVIndex, error) {
+	switch m := KVIndex(s); m {
+	case "", KVIndexSeek:
+		return KVIndexSeek, nil
+	case KVIndexScan, KVIndexOff:
+		return m, nil
+	}
+	return "", fmt.Errorf("unknown kv index mode %q (seek / scan / off)", s)
 }
 
 type kvFetchKey struct{}

@@ -22,5 +22,9 @@
   "cassandra": {
     "hosts": ["127.0.0.1"],
     "keyspace": "polystore_widecolumn"
+  },
+  "kv": {
+    "leveldb_block_cache_mb": 0,
+    "rocksdb_block_cache_mb": 0
   }
 }

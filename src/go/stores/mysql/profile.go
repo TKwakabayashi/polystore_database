@@ -51,3 +51,38 @@ func analyzeRoot(out string) (time.Duration, int64) {
 	}
 	return d, rows
 }
+
+// bufferPoolStatus are the server-wide InnoDB counters CacheCounters reads.
+var bufferPoolStatus = []string{"Innodb_buffer_pool_read_requests", "Innodb_buffer_pool_reads",
+	"Innodb_buffer_pool_read_ahead", "Innodb_data_read"}
+
+// CacheCounters reads the InnoDB buffer pool counters (server-wide; stores.CacheCounter).
+func (DB) CacheCounters(ctx context.Context, reg *conn.Registry) (map[string]int64, error) {
+	db, ok := reg.MySQL()
+	if !ok {
+		return nil, fmt.Errorf("executor: mysql not connected")
+	}
+	rows, err := db.QueryContext(ctx, "SHOW GLOBAL STATUS WHERE Variable_name IN ('"+strings.Join(bufferPoolStatus, "', '")+"')")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[string]int64, len(bufferPoolStatus))
+	for rows.Next() {
+		var name, val string
+		if err := rows.Scan(&name, &val); err != nil {
+			return nil, err
+		}
+		if n, err := strconv.ParseInt(val, 10, 64); err == nil {
+			out[name] = n
+		}
+	}
+	return out, rows.Err()
+}
+
+// CacheSummary: hits are logical page reads served by the buffer pool, misses the pages read from files, and
+// bytes the data read from files.
+func (DB) CacheSummary(d map[string]int64) (hits, misses, readBytes int64) {
+	misses = d["Innodb_buffer_pool_reads"]
+	return d["Innodb_buffer_pool_read_requests"] - misses, misses, d["Innodb_data_read"]
+}

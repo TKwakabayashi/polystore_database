@@ -1,0 +1,16 @@
+{
+  "name": "e5_git_concurrent_same",
+  "mode": "profile",
+  "workloads": ["GIT2"],
+  "placements": ["neo4j", "mysql", "rocksdb"],
+  "models": ["bulk"],
+  "tunings": [{"label": "post", "path_preds": "post"}],
+  "warmup": 1,
+  "trials": 10,
+  "timeout": "180s",
+  "verify": true,
+  "store_profile": true,
+  "store_profile_serial_kv": true,
+  "docker_project": "polystore-git_log",
+  "background": {"workload": "GIT2", "clients": 4}
+}

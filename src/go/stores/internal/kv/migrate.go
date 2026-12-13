@@ -95,8 +95,8 @@ func upsertKvs(ctx context.Context, cfg stores.Target, kind kind.Kind, reg *conn
 				return fmt.Errorf("kvs encode failed: %w", err)
 			}
 
-			// json (complex values) is stored only; no reverse index (no value search)
-			complex := codec.IsComplexType(typeMap[p])
+			// json (complex values) and bytes are stored only; no reverse index (no value search)
+			complex := codec.HasNoValueIndex(typeMap[p])
 
 			entityKey := codec.BuildEntityKey(cfg.Entity, row.UUID, p)
 			if !complex {
@@ -128,8 +128,8 @@ func deleteKvs(ctx context.Context, cfg stores.Target, kind kind.Kind, reg *conn
 	for _, r := range rows {
 		for _, p := range cfg.Props {
 			entityKey := codec.BuildEntityKey(cfg.Entity, r.UUID, p)
-			// json (complex values) has no reverse index, so only the entity key is deleted
-			complex := codec.IsComplexType(typeMap[p])
+			// json (complex values) and bytes have no reverse index, so only the entity key is deleted
+			complex := codec.HasNoValueIndex(typeMap[p])
 			if val, found, err := db.Get(entityKey); err != nil {
 				return fmt.Errorf("kvs read failed: %w", err)
 			} else if found {

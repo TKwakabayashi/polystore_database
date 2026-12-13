@@ -78,4 +78,25 @@ func TestQueryFiles(t *testing.T) {
 			t.Errorf("%s: no workload of the same name", p)
 		}
 	}
+	// an oracle Cypher belongs to a workload with a rounds configuration, and every such workload has one
+	for k, p := range oracleIndex {
+		ds, name, _ := strings.Cut(k, "/")
+		if _, ok := Datasets[ds][name]; !ok || roundsConfigs[name] == nil {
+			t.Errorf("%s: no workload of the same name with a rounds configuration", p)
+		}
+	}
+	for n, c := range roundsConfigs {
+		_, ds, ok := Lookup(n)
+		if !ok {
+			t.Errorf("rounds configuration of an unknown workload %s", n)
+			continue
+		}
+		if _, ok := oracleIndex[ds+"/"+n]; !ok && len(c.Rules) > 0 {
+			t.Errorf("%s/%s: rules without %s.oracle.cypher", ds, n, n)
+		}
+		cc := *c
+		if err := cc.Validate(); err != nil {
+			t.Errorf("%s/%s: %v", ds, n, err)
+		}
+	}
 }

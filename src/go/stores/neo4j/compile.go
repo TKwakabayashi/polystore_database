@@ -323,15 +323,24 @@ func (b *cyBuilder) node(n ir.Node) error {
 		b.cols[seg] = cyCol{expr: sp, kind: cySeg}
 		b.visible = lower.AppendNew(b.visible, seg)
 		for _, p := range x.SegPreds {
-			list := "nodes(" + sp + ")[1..-1]"
+			o := lower.Owner{Kind: ir.NodeObj, Labels: x.InnerLabels}
 			if p.Part == ir.SegRels {
-				list = "relationships(" + sp + ")"
+				o = lower.Owner{Kind: ir.RelObj, Labels: x.Types}
 			}
-			e, err := b.expr(p.Pred)
+			e, err := b.elemExpr(p.Var, o, p.Pred)
 			if err != nil {
 				return err
 			}
-			b.where(fmt.Sprintf("all(%s IN %s WHERE %s)", p.Var, list, e))
+			switch {
+			case p.Part == ir.SegRels:
+				b.where(fmt.Sprintf("all(%s IN relationships(%s) WHERE %s)", p.Var, sp, e))
+			case p.End:
+				// Over every node with From exempt: Neo4j checks a condition on all of nodes(p) during the
+				// expansion, not one on a slice of it.
+				b.where(fmt.Sprintf("all(%s IN nodes(%s) WHERE %s = %s OR (%s))", p.Var, sp, p.Var, b.cols[x.From].expr, e))
+			default:
+				b.where(fmt.Sprintf("all(%s IN nodes(%s)[1..-1] WHERE %s)", p.Var, sp, e))
+			}
 		}
 		if len(x.InnerLabels) > 0 {
 			b.where(fmt.Sprintf("all(_l IN nodes(%s)[1..-1] WHERE _l:%s)", sp, strings.Join(x.InnerLabels, ":")))
@@ -621,6 +630,21 @@ func (b *cyBuilder) expr(e ir.Expr) (string, error) {
 	return b.exprT(e, "")
 }
 
+// elemExpr renders condition e on element variable v with v's properties typed as o's, so literals compared
+// with them get the property's type (a date becomes a Neo4j date).
+func (b *cyBuilder) elemExpr(v string, o lower.Owner, e ir.Expr) (string, error) {
+	prev, had := b.own[v]
+	b.own[v] = o
+	defer func() {
+		if had {
+			b.own[v] = prev
+		} else {
+			delete(b.own, v)
+		}
+	}()
+	return b.expr(e)
+}
+
 func (b *cyBuilder) exprT(e ir.Expr, typ string) (string, error) {
 	switch x := e.(type) {
 	case *ir.Column:
@@ -753,7 +777,11 @@ func (b *cyBuilder) exprT(e ir.Expr, typ string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		pred, err := b.exprT(x.Pred, "")
+		o := lower.Owner{Kind: ir.NodeObj}
+		if call.Fn == "relationships" {
+			o.Kind = ir.RelObj
+		}
+		pred, err := b.elemExpr(x.Var, o, x.Pred)
 		if err != nil {
 			return "", err
 		}

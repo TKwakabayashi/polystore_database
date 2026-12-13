@@ -222,6 +222,29 @@ func Dump(n Node) string {
 				b.WriteString(ind + "  : " + line + "\n")
 			}
 		}
+		if r, ok := n.(*RoundExpand); ok {
+			for _, l := range r.describeRules() {
+				b.WriteString(ind + "  " + l + "\n")
+			}
+			for i, p := range r.NodePreds {
+				where := "neo4j"
+				if r.NodeOff[i] {
+					where = "coord"
+				}
+				b.WriteString(ind + "  check nodes (" + where + "): " + p.String() + "\n")
+			}
+			for _, p := range r.RelPreds {
+				b.WriteString(ind + "  check rels (coord): " + p.String() + "\n")
+			}
+			if r.Exclude != ExcludeNone {
+				b.WriteString(ind + "  exclude " + r.Exclude.String() + "\n")
+			}
+			b.WriteString(ind + "  round\n")
+			walk(r.Chunk, d+2)
+			for _, f := range r.Fetches {
+				b.WriteString(ind + "  fetch " + f.Describe() + "\n")
+			}
+		}
 		if s, ok := n.(*StepExpand); ok {
 			for _, p := range s.Preds {
 				b.WriteString(ind + "  check " + p.Part.String() + ": " + p.Pred.String() + "\n")

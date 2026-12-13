@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"math"
 	"polystore_database/src/go/query/eval"
 	"polystore_database/src/go/stores/internal/lower"
 	"slices"
@@ -57,10 +58,8 @@ func lowerKVS(q *ir.StoreQuery, types stores.TypeFn) (*stores.Query, error) {
 			k.Types[x.Prop] = types(x.Kind, x.Labels, x.Prop)
 		case *ir.Filter:
 			k.Filters = append(k.Filters, x.Pred)
-			if k.Scan && k.PrimaryEq == nil {
-				if eq := primaryEq(x.Pred, own, types); eq != nil {
-					k.PrimaryEq = eq
-				}
+			if k.Scan {
+				indexConds(k, x.Pred, own, types)
 			}
 		default:
 			return nil, lower.Unsupported("%T in a kvs query", op)
@@ -79,21 +78,109 @@ func lowerKVS(q *ir.StoreQuery, types stores.TypeFn) (*stores.Query, error) {
 	return &stores.Query{Store: q.Store, Columns: q.Outputs, ColKinds: kinds, InKeys: q.Keys, Body: k}, nil
 }
 
-// primaryEq extracts `a.p = literal` as a condition on the reverse index.
-func primaryEq(e ir.Expr, own map[string]lower.Owner, types stores.TypeFn) *stores.KVSEq {
-	bin, ok := e.(*ir.Bin)
-	if !ok || bin.Op != "=" {
-		return nil
+// indexConds picks the conditions of pred the reverse index can answer: an equality if there is one, otherwise
+// the bounds of a range on one property (the first property with a range). The conditions stay in k.Filters, so
+// the index only narrows the scan.
+func indexConds(k *stores.KVSQuery, pred ir.Expr, own map[string]lower.Owner, types stores.TypeFn) {
+	if b, ok := pred.(*ir.Bin); ok && b.Op == "AND" {
+		indexConds(k, b.L, own, types)
+		indexConds(k, b.R, own, types)
+		return
 	}
-	c, ok := bin.L.(*ir.Column)
+	if k.PrimaryEq != nil {
+		return
+	}
+	prop, op, val, typ, ok := indexCmp(k.Alias, pred, own, types)
 	if !ok {
-		return nil
+		return
 	}
-	lit, ok := bin.R.(*ir.Lit)
-	if !ok {
-		return nil
+	if op == "=" {
+		k.PrimaryEq, k.PrimaryRange = &stores.KVSEq{Prop: prop, Value: val}, nil
+		k.Types[prop] = typ
+		return
 	}
-	return &stores.KVSEq{Prop: lower.PropOf(c.Key), Value: lower.Typed(lit.Val, lower.ColType(c.Key, own, types))}
+	if !rangeable(typ) {
+		return
+	}
+	r := k.PrimaryRange
+	if r == nil {
+		r = &stores.KVSRange{Prop: prop}
+	} else if r.Prop != prop {
+		return
+	}
+	switch op {
+	case ">", ">=":
+		if r.Lo == nil {
+			r.Lo, r.LoIncl = val, op == ">="
+		}
+	case "<", "<=":
+		if r.Hi == nil {
+			r.Hi, r.HiIncl = val, op == "<="
+		}
+	}
+	k.PrimaryRange = r
+	k.Types[prop] = typ
+}
+
+// indexCmp reads `alias.p op literal` (or `literal op alias.p`, flipped) with op one of = < <= > >=. The literal
+// is converted to the property's type; it is refused when the reverse index cannot encode it, or when the
+// conversion would move a bound (a fractional number against an integer property).
+func indexCmp(alias string, e ir.Expr, own map[string]lower.Owner, types stores.TypeFn) (prop, op string, val any, typ string, ok bool) {
+	bin, isBin := e.(*ir.Bin)
+	if !isBin {
+		return
+	}
+	op = bin.Op
+	c, isCol := bin.L.(*ir.Column)
+	lit, isLit := bin.R.(*ir.Lit)
+	if !isCol || !isLit {
+		if c, isCol = bin.R.(*ir.Column); !isCol {
+			return
+		}
+		if lit, isLit = bin.L.(*ir.Lit); !isLit {
+			return
+		}
+		op = map[string]string{"=": "=", "<": ">", "<=": ">=", ">": "<", ">=": "<="}[op]
+	}
+	switch op {
+	case "=", "<", "<=", ">", ">=":
+	default:
+		return
+	}
+	if lit.Val == nil || !strings.HasPrefix(c.Key, alias+".") {
+		return
+	}
+	typ = lower.ColType(c.Key, own, types)
+	if typ == "" || codec.HasNoValueIndex(typ) {
+		return
+	}
+	switch strings.ToLower(typ) {
+	case "int", "integer", "long":
+		switch f := lit.Val.(type) {
+		case float64:
+			if f != math.Trunc(f) {
+				return
+			}
+		case float32:
+			if float64(f) != math.Trunc(float64(f)) {
+				return
+			}
+		}
+	}
+	val = lower.Typed(lit.Val, typ)
+	if _, err := indexValue(val, typ); err != nil {
+		return
+	}
+	return lower.PropOf(c.Key), op, val, typ, true
+}
+
+// rangeable reports whether the byte order of the encoded values of type typ is their value order.
+func rangeable(typ string) bool {
+	switch strings.ToLower(typ) {
+	case "int", "integer", "long", "date", "datetime", "string", "text":
+		return true
+	}
+	return false
 }
 
 func streamKVS(ctx context.Context, reg *conn.Registry, q *stores.Query, in []stores.Key, emit func([]any) error) error {
@@ -105,7 +192,7 @@ func streamKVS(ctx context.Context, reg *conn.Registry, q *stores.Query, in []st
 	var ids []id.UUID
 	if k.Scan {
 		var err error
-		if ids, err = scanKVS(ctx, kv, k); err != nil {
+		if ids, err = scanKVS(ctx, kv, k, stores.KVFetchFrom(ctx).Index); err != nil {
 			return err
 		}
 	} else {
@@ -256,32 +343,27 @@ func isStringType(t string) bool {
 	return false
 }
 
-// scanKVS collects the uuids of a label (a prefix scan of the reverse index when there is an equality).
-func scanKVS(ctx context.Context, kv conn.KV, k *stores.KVSQuery) ([]id.UUID, error) {
-	var prefix []byte
-	index := false
-	if eq := k.PrimaryEq; eq != nil {
-		var vb []byte
-		switch v := eq.Value.(type) {
-		case int64:
-			vb = codec.EncodeInt(v)
-		case string:
-			vb = []byte(v)
-		}
-		if vb != nil {
-			index = true
-			prefix = []byte("index" + codec.Sep + k.Label + codec.Sep + eq.Prop + codec.Sep)
-			prefix = append(prefix, vb...)
-			prefix = append(prefix, []byte(codec.Sep)...)
-		}
+// scanKVS collects the uuids of a label: a scan of the reverse index for PrimaryEq or PrimaryRange, otherwise a
+// scan of every entity key of the label. Ids from a range come in value order and are sorted. mode scan reads
+// the whole index of the condition's property instead of its range, and mode off always scans the entity keys.
+func scanKVS(ctx context.Context, kv conn.KV, k *stores.KVSQuery, mode stores.KVIndex) ([]id.UUID, error) {
+	start, limit, index := indexBounds(k)
+	if index && mode == stores.KVIndexScan {
+		start, limit = conn.PrefixRange(indexPropPrefix(k.Label, indexProp(k)))
+	}
+	if index && mode == stores.KVIndexOff {
+		index = false
 	}
 	if !index {
-		prefix = []byte(k.Label + codec.Sep)
+		start, limit = conn.PrefixRange([]byte(k.Label + codec.Sep))
+	}
+	var out []id.UUID
+	if bytes.Compare(start, limit) >= 0 {
+		return out, nil
 	}
 	seen := map[id.UUID]bool{}
-	var out []id.UUID
 	n := 0
-	err := conn.ScanPrefix(kv, prefix, func(key, _ []byte) error {
+	err := kv.Scan(start, limit, func(key, _ []byte) error {
 		if n++; n%4096 == 0 && ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -297,7 +379,94 @@ func scanKVS(ctx context.Context, kv conn.KV, k *stores.KVSQuery) ([]id.UUID, er
 		}
 		return nil
 	})
+	if index && (k.PrimaryEq == nil || mode == stores.KVIndexScan) {
+		slices.SortFunc(out, id.Compare)
+	}
 	return out, err
+}
+
+// indexProp is the property of PrimaryEq or PrimaryRange.
+func indexProp(k *stores.KVSQuery) string {
+	if k.PrimaryEq != nil {
+		return k.PrimaryEq.Prop
+	}
+	return k.PrimaryRange.Prop
+}
+
+// indexBounds returns the key range [start, limit) of the reverse index that holds the entities matching
+// PrimaryEq or PrimaryRange (ok=false when there is neither or a value cannot be encoded).
+// Index keys are prefix <value> Sep <uuid>, and Sep (0x00) is the smallest byte, so for a value v:
+// keys with values >= v start at prefix+v, and keys with values <= v end before the end of prefix+v+Sep.
+func indexBounds(k *stores.KVSQuery) (start, limit []byte, ok bool) {
+	enc := func(prop string, v any) []byte {
+		if t := k.Types[prop]; t != "" {
+			b, err := indexValue(v, t)
+			if err != nil {
+				return nil
+			}
+			return b
+		}
+		switch x := v.(type) {
+		case int64:
+			return codec.EncodeInt(x)
+		case string:
+			return []byte(x)
+		}
+		return nil
+	}
+	join := func(parts ...[]byte) []byte { return bytes.Join(parts, nil) }
+	sep := []byte(codec.Sep)
+	if eq := k.PrimaryEq; eq != nil {
+		vb := enc(eq.Prop, eq.Value)
+		if vb == nil {
+			return nil, nil, false
+		}
+		start, limit = conn.PrefixRange(join(indexPropPrefix(k.Label, eq.Prop), vb, sep))
+		return start, limit, true
+	}
+	r := k.PrimaryRange
+	if r == nil {
+		return nil, nil, false
+	}
+	p := indexPropPrefix(k.Label, r.Prop)
+	start, limit = conn.PrefixRange(p)
+	if r.Lo != nil {
+		vb := enc(r.Prop, r.Lo)
+		if vb == nil {
+			return nil, nil, false
+		}
+		if r.LoIncl {
+			start = join(p, vb)
+		} else {
+			_, start = conn.PrefixRange(join(p, vb, sep))
+		}
+	}
+	if r.Hi != nil {
+		vb := enc(r.Prop, r.Hi)
+		if vb == nil {
+			return nil, nil, false
+		}
+		if r.HiIncl {
+			_, limit = conn.PrefixRange(join(p, vb, sep))
+		} else {
+			limit = join(p, vb)
+		}
+	}
+	return start, limit, true
+}
+
+// indexValue encodes v as the reverse index holds values of type typ (converted as the migration converts them).
+func indexValue(v any, typ string) ([]byte, error) {
+	n, err := codec.ParseToNative(v, typ)
+	if err != nil {
+		return nil, err
+	}
+	return codec.EncodeForKVS(n, typ)
+}
+
+// indexPropPrefix is the prefix of the reverse-index keys of one property of a label.
+func indexPropPrefix(label, prop string) []byte {
+	return []byte("index" + codec.Sep + label + codec.Sep + prop + codec.Sep)
 }
 
 // DB is a key-value database (LevelDB or RocksDB behind conn.KV). It cannot join a shipped table.
@@ -315,4 +484,23 @@ func (DB) Compile(q *ir.StoreQuery, types stores.TypeFn) (*stores.Query, error) 
 }
 func (DB) Stream(ctx context.Context, reg *conn.Registry, q *stores.Query, in []stores.Key, emit func([]any) error) error {
 	return streamKVS(ctx, reg, q, in, emit)
+}
+
+// CacheCounters reads the store's read counters (conn.ReadCounter; stores.CacheCounter). The store is in this
+// process, so the counters include only its calls.
+func (d DB) CacheCounters(_ context.Context, reg *conn.Registry) (map[string]int64, error) {
+	kv, ok := reg.KV(d.K)
+	if !ok {
+		return nil, fmt.Errorf("executor: %s not connected", d.K)
+	}
+	rc, ok := kv.(conn.ReadCounter)
+	if !ok {
+		return map[string]int64{}, nil
+	}
+	return rc.ReadCounters()
+}
+
+// CacheSummary: block cache hits and misses (RocksDB) and bytes read from table files.
+func (DB) CacheSummary(d map[string]int64) (hits, misses, readBytes int64) {
+	return d["block_cache_hit"], d["block_cache_miss"], d["read_bytes"]
 }

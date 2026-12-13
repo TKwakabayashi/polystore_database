@@ -4,11 +4,13 @@ package dbs
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"polystore_database/src/go/base/kind"
 	"polystore_database/src/go/query/eval"
 	"polystore_database/src/go/query/ir"
+	"polystore_database/src/go/query/result"
 	"polystore_database/src/go/stores"
 	"polystore_database/src/go/stores/cassandra"
 	"polystore_database/src/go/stores/clickhouse"
@@ -96,7 +98,8 @@ func Compile(q *ir.StoreQuery, types stores.TypeFn) (*stores.Query, error) {
 
 // Session runs native queries on the connections of a conn.Registry.
 type Session struct {
-	reg *conn.Registry
+	reg   *conn.Registry
+	holds sync.Map // kind.Kind -> *sync.Mutex: profiled calls of a CacheCounter database, one at a time
 }
 
 // NewSession wraps connected stores.
@@ -122,12 +125,23 @@ func (s *Session) Stream(ctx context.Context, q *stores.Query, in []stores.Key, 
 }
 
 // StreamReport is Stream that also measures the call (L3) and, with profile, asks the database for its
-// own report (L4).
+// own report (L4) before the measured run.
 func (s *Session) StreamReport(ctx context.Context, q *stores.Query, in []stores.Key, emit func(vals []any) error, profile bool) (stores.Report, error) {
 	var rep stores.Report
 	db := all[q.Store]
 	if db == nil {
 		return rep, fmt.Errorf("stores: no database for %s", q.Store)
+	}
+	if profile {
+		if cc, ok := db.(stores.CacheCounter); ok {
+			return s.countedReport(ctx, db, cc, q, in, emit)
+		}
+		if p, ok := db.(stores.Profiler); ok {
+			var err error
+			if rep.Profile, err = p.Profile(ctx, s.reg, q, in); err != nil {
+				return rep, fmt.Errorf("profile %s: %w", q.Store, err)
+			}
+		}
 	}
 	var inEmit time.Duration
 	start := time.Now()
@@ -152,12 +166,57 @@ func (s *Session) StreamReport(ctx context.Context, q *stores.Query, in []stores
 	} else {
 		rep.Receive = max(total-rep.FirstRow-rep.Decode-inEmit, 0)
 	}
+	return rep, err
+}
+
+// countedReport is StreamReport with profile for a CacheCounter database. With the database's other profiled
+// calls held off, it reads the counters around the report run (the database's Profile, or a plain run), then
+// runs q again for the rows, which go to emit after the hold ends (emit may call the database again). Its
+// times are not split: profiles are taken in a trial of their own.
+func (s *Session) countedReport(ctx context.Context, db stores.DB, cc stores.CacheCounter, q *stores.Query, in []stores.Key, emit func(vals []any) error) (stores.Report, error) {
+	var rep stores.Report
+	rows, err := func() ([][]any, error) {
+		hold, _ := s.holds.LoadOrStore(q.Store, &sync.Mutex{})
+		hold.(*sync.Mutex).Lock()
+		defer hold.(*sync.Mutex).Unlock()
+		before, err := cc.CacheCounters(ctx, s.reg)
+		if err != nil {
+			return nil, fmt.Errorf("cache counters %s: %w", q.Store, err)
+		}
+		if p, ok := db.(stores.Profiler); ok {
+			rep.Profile, err = p.Profile(ctx, s.reg, q, in)
+		} else {
+			rep.Profile = &result.StoreProfile{Store: q.Store.String(), Query: q.Render()}
+			start := time.Now()
+			err = db.Stream(ctx, s.reg, q, in, func([]any) error { rep.Profile.Rows++; return nil })
+			rep.Profile.Time = time.Since(start)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("profile %s: %w", q.Store, err)
+		}
+		after, err := cc.CacheCounters(ctx, s.reg)
+		if err != nil {
+			return nil, fmt.Errorf("cache counters %s: %w", q.Store, err)
+		}
+		if p := rep.Profile; p != nil {
+			p.Cache = make(map[string]int64, len(after))
+			for k, v := range after {
+				p.Cache[k] = v - before[k]
+			}
+			p.CacheHits, p.CacheMisses, p.ReadBytes = cc.CacheSummary(p.Cache)
+		}
+		return stores.Collect(func(e func([]any) error) error { return db.Stream(ctx, s.reg, q, in, e) })
+	}()
 	if err != nil {
 		return rep, err
 	}
-	if p, ok := db.(stores.Profiler); ok && profile {
-		if rep.Profile, err = p.Profile(ctx, s.reg, q, in); err != nil {
-			return rep, fmt.Errorf("profile %s: %w", q.Store, err)
+	for _, raw := range rows {
+		if err := Decode(q, raw); err != nil {
+			return rep, err
+		}
+		rep.Rows++
+		if err := emit(raw); err != nil {
+			return rep, err
 		}
 	}
 	return rep, nil

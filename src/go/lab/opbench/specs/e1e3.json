@@ -1,0 +1,96 @@
+{
+  "mode": "opbench",
+  "name": "e1e3",
+  "warmup": 1,
+  "repeat": 3,
+  "timeout": "120s",
+  "experiments": [
+    {
+      "name": "E1 judge: Message.length >= 100 (range, int)",
+      "op": "Filter",
+      "label": "Message",
+      "prop": "length",
+      "cmp": ">=",
+      "value": 100,
+      "sweep": {
+        "placement": [
+          "graph",
+          "relational",
+          "columnar",
+          "widecolumn",
+          "document",
+          "kvs"
+        ],
+        "rows": [
+          100,
+          1000,
+          10000,
+          100000
+        ]
+      }
+    },
+    {
+      "name": "E1 judge: Message.language = es (equality, short string)",
+      "op": "Filter",
+      "label": "Message",
+      "prop": "language",
+      "cmp": "=",
+      "value": "es",
+      "sweep": {
+        "placement": [
+          "graph",
+          "relational",
+          "columnar",
+          "widecolumn",
+          "document",
+          "kvs"
+        ],
+        "rows": [
+          100,
+          1000,
+          10000,
+          100000
+        ]
+      }
+    },
+    {
+      "name": "E3 fetch small: Message.length",
+      "op": "GetProperty",
+      "label": "Message",
+      "prop": "length",
+      "sweep": {
+        "placement": [
+          "graph",
+          "relational",
+          "columnar",
+          "widecolumn",
+          "document",
+          "kvs"
+        ],
+        "rows": [
+          1000,
+          10000,
+          100000
+        ]
+      }
+    },
+    {
+      "name": "E3 fetch large: Message.content",
+      "op": "GetProperty",
+      "label": "Message",
+      "prop": "content",
+      "sweep": {
+        "placement": [
+          "graph",
+          "relational",
+          "kvs"
+        ],
+        "rows": [
+          1000,
+          10000,
+          100000
+        ]
+      }
+    }
+  ]
+}

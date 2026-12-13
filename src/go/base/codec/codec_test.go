@@ -91,3 +91,30 @@ func TestListRoundTrip(t *testing.T) {
 		t.Errorf("a list declared string is an error")
 	}
 }
+
+// Raw bytes (not valid UTF-8, with NULs) survive the KVS round trip and parsing, and get no reverse index.
+func TestBytesRoundTrip(t *testing.T) {
+	raw := []byte{0x89, 'P', 'N', 'G', 0x00, 0xff, 0xfe, 0x00}
+	enc, err := EncodeForKVS(raw, "bytes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := DecodeValue(enc, "bytes"); !reflect.DeepEqual(got, raw) {
+		t.Errorf("KVS round trip: %v", got)
+	}
+	if got, err := ParseToNative(raw, "bytes"); err != nil || !reflect.DeepEqual(got, raw) {
+		t.Errorf("ParseToNative: %v %v", got, err)
+	}
+	if got, err := ParseToNative(string(raw), "bytes"); err != nil || !reflect.DeepEqual(got, raw) {
+		t.Errorf("ParseToNative from string: %v %v", got, err)
+	}
+	if got, err := PrepareForDB(raw, "bytes", "columnar"); err != nil || got != string(raw) {
+		t.Errorf("PrepareForDB columnar: %v %v", got, err)
+	}
+	if !HasNoValueIndex("bytes") || HasNoValueIndex("string") {
+		t.Errorf("HasNoValueIndex")
+	}
+	if MapToSQLType("bytes") != "LONGBLOB" || MapToCassandraType("bytes") != "blob" {
+		t.Errorf("store types: %s %s", MapToSQLType("bytes"), MapToCassandraType("bytes"))
+	}
+}

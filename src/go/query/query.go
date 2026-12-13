@@ -100,6 +100,11 @@ func RenderPlan(p physical.Node, cat *physical.Placement) string {
 			for _, f := range x.Fetches {
 				walk(f)
 			}
+		case *physical.RoundExpand:
+			walk(x.Chunk)
+			for _, f := range x.Fetches {
+				walk(f)
+			}
 		}
 	}
 	walk(p)
@@ -118,6 +123,15 @@ func checkLowerable(n physical.Node, cat *physical.Placement) error {
 		}
 	case *physical.StepExpand:
 		if _, err := exec.CompileStoreQuery(x.Hop, cat.TypeOf); err != nil {
+			return err
+		}
+		for _, f := range x.Fetches {
+			if _, err := exec.CompileList(f, cat.TypeOf); err != nil {
+				return err
+			}
+		}
+	case *physical.RoundExpand:
+		if _, err := exec.CompileStoreQuery(x.Chunk, cat.TypeOf); err != nil {
 			return err
 		}
 		for _, f := range x.Fetches {

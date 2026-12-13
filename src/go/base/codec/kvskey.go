@@ -25,6 +25,12 @@ func BuildEntityKey(entityLabel string, uuid id.UUID, property string) []byte {
 	return buf.Bytes()
 }
 
+// EntityPrefix is the prefix of every entity key of a label.
+func EntityPrefix(entityLabel string) []byte { return []byte(entityLabel + Sep) }
+
+// IndexPrefix is the prefix of every index key of a label.
+func IndexPrefix(entityLabel string) []byte { return []byte("index" + Sep + entityLabel + Sep) }
+
 func BuildIndexKey(entityLabel, property string, valBytes []byte, uuid id.UUID) []byte {
 	var buf bytes.Buffer
 	buf.WriteString("index")

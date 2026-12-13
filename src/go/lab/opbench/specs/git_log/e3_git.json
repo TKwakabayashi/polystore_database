@@ -1,0 +1,17 @@
+{
+  "mode": "opbench",
+  "name": "e3_git",
+  "warmup": 1,
+  "repeat": 5,
+  "timeout": "120s",
+  "experiments": [
+    {"name": "E3 fetch int: Commit.deletions", "op": "GetProperty", "label": "Commit", "prop": "deletions",
+     "sweep": {"placement": ["graph", "relational", "columnar", "widecolumn", "document", "kvs"], "rows": [1000, 10000, 100000]}},
+    {"name": "E3 fetch short text: Commit.subject", "op": "GetProperty", "label": "Commit", "prop": "subject",
+     "sweep": {"placement": ["graph", "relational", "columnar", "widecolumn", "document", "kvs"], "rows": [1000, 10000, 100000]}},
+    {"name": "E3 fetch long text: Commit.message", "op": "GetProperty", "label": "Commit", "prop": "message",
+     "sweep": {"placement": ["graph", "relational", "columnar", "widecolumn", "document", "kvs"], "rows": [1000, 10000, 100000]}},
+    {"name": "E3 judge on int: Commit.deletions < 1000", "op": "Filter", "label": "Commit", "prop": "deletions", "cmp": "<", "value": 1000,
+     "sweep": {"placement": ["graph", "relational", "columnar", "widecolumn", "document", "kvs"], "rows": [1000, 10000, 100000]}}
+  ]
+}

@@ -14,6 +14,11 @@ import (
 )
 
 func MigrateData(config MigrationConfig, sconfig conn.Config) (int, error) {
+	return migrateData(config, sconfig, nil)
+}
+
+// migrateData is MigrateData on the stores of reg (nil: opened for this migration).
+func migrateData(config MigrationConfig, sconfig conn.Config, reg *conn.Registry) (int, error) {
 	mappingDictionary, err := catalog.LoadRecord(config.MappingPath)
 	if err != nil {
 		return 0, err
@@ -23,7 +28,7 @@ func MigrateData(config MigrationConfig, sconfig conn.Config) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	count, err := ExecuteMigrationStream(config, sconfig, srcKind, destKind, mappingDictionary)
+	count, err := executeMigrationStream(config, sconfig, srcKind, destKind, mappingDictionary, reg)
 	if err != nil {
 		return 0, err
 	}
@@ -32,6 +37,12 @@ func MigrateData(config MigrationConfig, sconfig conn.Config) (int, error) {
 
 // ExecuteMigrationStream runs a migration and returns the number of migrated rows on success.
 func ExecuteMigrationStream(config MigrationConfig, scfg conn.Config, srcKind, destKind kind.Kind, md *catalog.MappingDictionary) (int, error) {
+	return executeMigrationStream(config, scfg, srcKind, destKind, md, nil)
+}
+
+// executeMigrationStream is ExecuteMigrationStream on the stores of reg, which must hold srcKind and destKind
+// (nil: they are opened for this migration and closed after it).
+func executeMigrationStream(config MigrationConfig, scfg conn.Config, srcKind, destKind kind.Kind, md *catalog.MappingDictionary, reg *conn.Registry) (int, error) {
 	if !md.CheckDatastore(config.ObjType, config.Entity, config.Properties, srcKind.String()) {
 		return 0, fmt.Errorf("data not found")
 	}
@@ -44,11 +55,16 @@ func ExecuteMigrationStream(config MigrationConfig, scfg conn.Config, srcKind, d
 	mainCtx, mainCancel := context.WithCancel(context.Background())
 	defer mainCancel()
 
-	reg, err := conn.NewRegistryFor(mainCtx, scfg, srcKind, destKind)
-	if err != nil {
-		return 0, fmt.Errorf("registry init: %w", err)
+	if reg == nil {
+		own, err := conn.NewRegistryFor(mainCtx, scfg, srcKind, destKind)
+		if err != nil {
+			return 0, fmt.Errorf("registry init: %w", err)
+		}
+		defer own.Close(mainCtx)
+		reg = own
+	} else if !reg.Has(srcKind) || !reg.Has(destKind) {
+		return 0, fmt.Errorf("registry init: %s or %s is not connected", srcKind, destKind)
 	}
-	defer reg.Close(mainCtx)
 
 	src, err := dbs.MoverOf(srcKind)
 	if err != nil {

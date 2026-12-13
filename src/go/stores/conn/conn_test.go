@@ -16,7 +16,7 @@ func TestKVImplementations(t *testing.T) {
 	ctx := context.Background()
 	impls := map[string]func(dir string) (KV, func(), error){
 		"leveldb": func(dir string) (KV, func(), error) {
-			s, err := openLevelDB(ctx, dir)
+			s, err := openLevelDB(ctx, dir, 0)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -25,7 +25,7 @@ func TestKVImplementations(t *testing.T) {
 	}
 	if RocksDBAvailable {
 		impls["rocksdb"] = func(dir string) (KV, func(), error) {
-			s, err := openRocksDB(ctx, dir)
+			s, err := openRocksDB(ctx, dir, 0)
 			if err != nil {
 				return nil, nil, err
 			}

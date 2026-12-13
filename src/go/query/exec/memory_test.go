@@ -360,7 +360,7 @@ func (b *memBackend) eval(n ir.Node, keys []string, in []Key) ([]Row, error) {
 					if len(interior) > 0 {
 						interior = interior[:len(interior)-1] // the end node is not an inner node
 					}
-					ok, err := b.segOK(x.SegPreds, interior, rels)
+					ok, err := b.segOK(x.SegPreds, from, nodes, rels)
 					if err != nil {
 						return err
 					}
@@ -403,12 +403,25 @@ func (b *memBackend) eval(n ir.Node, keys []string, in []Key) ([]Row, error) {
 	return nil, fmt.Errorf("memBackend: operator %T", n)
 }
 
-// segOK reports whether every element of the segment meets SegPreds.
-func (b *memBackend) segOK(preds []ir.SegPred, nodes, rels []id.UUID) (bool, error) {
+// segOK reports whether every element of the segment meets SegPreds. nodes are the nodes after from, the end
+// included: a condition is checked on the inner nodes, or with End on all of them except from (as Neo4j does).
+func (b *memBackend) segOK(preds []ir.SegPred, from id.UUID, nodes, rels []id.UUID) (bool, error) {
+	interior := nodes
+	if len(interior) > 0 {
+		interior = interior[:len(interior)-1]
+	}
 	for _, p := range preds {
-		es := nodes
-		if p.Part == ir.SegRels {
+		es := interior
+		switch {
+		case p.Part == ir.SegRels:
 			es = rels
+		case p.End:
+			es = nil
+			for _, u := range nodes {
+				if u != from {
+					es = append(es, u)
+				}
+			}
 		}
 		for _, u := range es {
 			// The element itself, for an id-set condition (ir.InSet with Elem).

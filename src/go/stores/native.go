@@ -94,23 +94,33 @@ type Field struct {
 }
 
 // KVSQuery is a fetch plan on the key-value store:
-// - Scan: uuids of all nodes of the label (a reverse-index prefix scan with PrimaryEq)
-// - with InKeys: point reads for the input uuids
-// - Props are read with BuildEntityKey(Label, uuid, prop) and Filters are evaluated in memory
+//   - Scan: uuids of all nodes of the label (a reverse-index prefix scan with PrimaryEq, a range scan with
+//     PrimaryRange when there is no equality)
+//   - with InKeys: point reads for the input uuids
+//   - Props are read with BuildEntityKey(Label, uuid, prop) and Filters are evaluated in memory
 type KVSQuery struct {
-	Label     string
-	Scan      bool
-	PrimaryEq *KVSEq
-	Props     []string
-	Types     map[string]string
-	Filters   []ir.Expr // column keys are "alias.prop"
-	Alias     string
+	Label        string
+	Scan         bool
+	PrimaryEq    *KVSEq
+	PrimaryRange *KVSRange
+	Props        []string
+	Types        map[string]string // also holds the type of the PrimaryEq / PrimaryRange property
+	Filters      []ir.Expr         // column keys are "alias.prop"
+	Alias        string
 }
 
 // KVSEq is an equality the reverse index can answer.
 type KVSEq struct {
 	Prop  string
 	Value any
+}
+
+// KVSRange is a range of one property the reverse index can answer. A nil bound is open. The index keys encode
+// values so that their byte order is the value order (codec.EncodeForKVS).
+type KVSRange struct {
+	Prop           string
+	Lo, Hi         any
+	LoIncl, HiIncl bool
 }
 
 // Render prints the native query deterministically (for goldens).
@@ -172,6 +182,15 @@ func (k *KVSQuery) Render(b *strings.Builder) {
 		src = "scan"
 		if k.PrimaryEq != nil {
 			src = fmt.Sprintf("index %s=%s", k.PrimaryEq.Prop, show(k.PrimaryEq.Value))
+		} else if r := k.PrimaryRange; r != nil {
+			lo, hi := "(-inf", "+inf)"
+			if r.Lo != nil {
+				lo = map[bool]string{true: "[", false: "("}[r.LoIncl] + show(r.Lo)
+			}
+			if r.Hi != nil {
+				hi = show(r.Hi) + map[bool]string{true: "]", false: ")"}[r.HiIncl]
+			}
+			src = fmt.Sprintf("index %s in %s, %s", r.Prop, lo, hi)
 		}
 	}
 	fmt.Fprintf(b, "  KVS %s %s get=(%s)", k.Label, src, strings.Join(k.Props, ", "))
