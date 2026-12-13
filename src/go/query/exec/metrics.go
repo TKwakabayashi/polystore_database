@@ -21,8 +21,13 @@ type stepAcc struct {
 	expanded        int64
 
 	firstRow, receive, decode time.Duration
-	profiles                  []result.StoreProfile
-	rounds                    []result.RoundMetric
+	bytes                     int64
+	// Store calls open now, since when, and the time at least one was open (StoreWall).
+	open      int
+	openSince time.Time
+	storeWall time.Duration
+	profiles  []result.StoreProfile
+	rounds    []result.RoundMetric
 }
 
 // Steps returns the per-operator metrics of the last run (leaf to root; summed over batches in batched models).
@@ -34,7 +39,7 @@ func (e *Executor) Steps() []result.StepMetric {
 		if a, ok := e.acc[n]; ok {
 			out = append(out, result.StepMetric{Step: len(out) + 1, Op: a.op, Desc: a.desc, Store: a.store, Duration: a.dur,
 				InRows: a.in, OutRows: a.out, OutRowsExpanded: a.expanded, RoundTrips: e.trips[n],
-				FirstRow: a.firstRow, Receive: a.receive, Decode: a.decode, Profiles: a.profiles, Rounds: a.rounds})
+				FirstRow: a.firstRow, Receive: a.receive, Decode: a.decode, StoreWall: a.storeWall, Bytes: a.bytes, Profiles: a.profiles, Rounds: a.rounds})
 		}
 	}
 	return out
@@ -133,9 +138,38 @@ func (e *Executor) report(n physical.Node, r stores.Report) {
 	a.firstRow += r.FirstRow
 	a.receive += r.Receive
 	a.decode += r.Decode
+	a.bytes += r.Bytes
 	if r.Profile != nil {
 		a.profiles = append(a.profiles, *r.Profile)
 	}
+}
+
+// callOpen marks a store call of operator n as open (for StoreWall) and returns the function that closes it.
+func (e *Executor) callOpen(n physical.Node) func() {
+	e.mu.Lock()
+	a := e.accFor(n)
+	if a.open == 0 {
+		a.openSince = time.Now()
+	}
+	a.open++
+	e.mu.Unlock()
+	return func() {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		if a.open--; a.open == 0 {
+			a.storeWall += time.Since(a.openSince)
+		}
+	}
+}
+
+// accFor returns operator n's metrics (e.mu held).
+func (e *Executor) accFor(n physical.Node) *stepAcc {
+	a, ok := e.acc[n]
+	if !ok {
+		a = &stepAcc{op: opName(n), desc: n.Describe(), store: storeName(n)}
+		e.acc[n] = a
+	}
+	return a
 }
 
 // recordRound adds one round of a RoundExpand to its metrics.

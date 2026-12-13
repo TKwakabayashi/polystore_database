@@ -31,7 +31,33 @@ func (DB) Profile(ctx context.Context, reg *conn.Registry, q *stores.Query, in [
 	}
 	p := &result.StoreProfile{Store: "mysql", Query: text, Raw: strings.Split(strings.TrimSpace(out), "\n")}
 	p.Time, p.Rows = analyzeRoot(out)
+	p.Phases, p.PhaseTime = analyzePhases(out), result.PhaseInclusive
 	return p, nil
+}
+
+// iterStats reads an iterator line of EXPLAIN ANALYZE: its name, then "actual time=first..last rows=n loops=l".
+var iterStats = regexp.MustCompile(`^( *)-> (.*?)(?: +\(cost=[^)]*\))?(?: +\(actual time=[0-9.e+-]+?\.\.([0-9.e+-]+) rows=([0-9.e+-]+) loops=([0-9]+)\))?(?: +\(never executed\))?$`)
+
+// analyzePhases turns the iterator tree into phases: time is the last row's time times the loops (inputs
+// included), rows the rows over all loops. Iterators that never ran keep 0.
+func analyzePhases(out string) []result.Phase {
+	var ps []result.Phase
+	for _, line := range strings.Split(out, "\n") {
+		m := iterStats.FindStringSubmatch(strings.TrimRight(line, " "))
+		if m == nil {
+			continue
+		}
+		ph := result.Phase{Name: m[2], Depth: len(m[1]) / 4}
+		if m[3] != "" {
+			last, _ := strconv.ParseFloat(m[3], 64)
+			rows, _ := strconv.ParseFloat(m[4], 64)
+			loops, _ := strconv.ParseFloat(m[5], 64)
+			ph.Time = time.Duration(last * loops * float64(time.Millisecond))
+			ph.Rows = int64(rows * loops)
+		}
+		ps = append(ps, ph)
+	}
+	return ps
 }
 
 // analyzeRoot reads the top operator's last-row time and rows from EXPLAIN ANALYZE output (times may be

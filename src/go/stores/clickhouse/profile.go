@@ -2,6 +2,7 @@ package clickhouse
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 	"time"
@@ -28,7 +29,8 @@ func (DB) Profile(ctx context.Context, reg *conn.Registry, q *stores.Query, in [
 		return nil, fmt.Errorf("executor: clickhouse not connected")
 	}
 	qid := id.New().String()
-	err := streamClickHouse(ch.Context(ctx, ch.WithQueryID(qid)), reg, q, in, func([]any) error { return nil })
+	qctx := ch.Context(ctx, ch.WithQueryID(qid), ch.WithSettings(ch.Settings{"log_processors_profiles": 1}))
+	err := streamClickHouse(qctx, reg, q, in, func([]any) error { return nil })
 	if err != nil {
 		return nil, err
 	}
@@ -60,5 +62,32 @@ func (DB) Profile(ctx context.Context, reg *conn.Registry, q *stores.Query, in [
 	p.CacheHits = p.Cache["MarkCacheHits"] + p.Cache["UncompressedCacheHits"]
 	p.CacheMisses = p.Cache["MarkCacheMisses"] + p.Cache["UncompressedCacheMisses"]
 	p.ReadBytes = p.Cache["ReadBufferFromFileDescriptorReadBytes"]
+	if ps, err := processorPhases(ctx, db, qid); err != nil {
+		p.Raw.(map[string]any)["processors_error"] = err.Error()
+	} else {
+		p.Phases, p.PhaseTime = ps, result.PhaseSelf
+	}
 	return p, nil
+}
+
+// processorPhases reads the query's processors from system.processors_profile_log, one phase per processor
+// name: the time it worked (parallel copies summed), the rows and bytes it put out and how many copies ran.
+func processorPhases(ctx context.Context, db *sql.DB, qid string) ([]result.Phase, error) {
+	rows, err := db.QueryContext(ctx, `SELECT name, sum(elapsed_us), sum(output_rows), sum(output_bytes), count()
+		FROM system.processors_profile_log WHERE query_id = ? GROUP BY name ORDER BY sum(elapsed_us) DESC`, qid)
+	if err != nil {
+		return nil, fmt.Errorf("clickhouse processors_profile_log: %w", err)
+	}
+	defer rows.Close()
+	var ps []result.Phase
+	for rows.Next() {
+		var name string
+		var us, outRows, outBytes, n uint64
+		if err := rows.Scan(&name, &us, &outRows, &outBytes, &n); err != nil {
+			return nil, err
+		}
+		ps = append(ps, result.Phase{Name: name, Time: time.Duration(us) * time.Microsecond, Rows: int64(outRows),
+			Bytes: int64(outBytes), Hits: int64(n)})
+	}
+	return ps, rows.Err()
 }

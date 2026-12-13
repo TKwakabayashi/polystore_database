@@ -226,3 +226,41 @@ func TestIndexScanAgrees(t *testing.T) {
 		}
 	}
 }
+
+// TestReadStats checks the counters of a profiled read: keys asked and found, value bytes and the filter.
+func TestReadStats(t *testing.T) {
+	const n = 300
+	m := &multiKV{mapKV: &mapKV{m: map[string][]byte{}}}
+	ids := make([]id.UUID, n)
+	for i := range ids {
+		var raw [16]byte
+		raw[14], raw[15] = byte(i>>8), byte(i)
+		ids[i] = id.Make(raw)
+		enc, err := codec.EncodeForKVS(int64(i), "long")
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.m[string(codec.BuildEntityKey("Person", ids[i], "age"))] = enc
+		if i%3 != 0 {
+			m.m[string(codec.BuildEntityKey("Person", ids[i], "name"))] = []byte("p")
+		}
+	}
+	k := &stores.KVSQuery{
+		Label: "Person", Alias: "p", Props: []string{"name", "age"},
+		Types:   map[string]string{"name": "string", "age": "long"},
+		Filters: []ir.Expr{&ir.Bin{Op: ">=", L: &ir.Column{Key: "p.age"}, R: &ir.Lit{Val: int64(10)}}},
+	}
+	q := &stores.Query{Columns: []string{"p", "p.name", "p.age"}}
+	s := &readStats{}
+	var rows int64
+	err := fetchKVS(withStats(context.Background(), s), m, q, k, ids, stores.KVFetch{BatchKeys: 64, Parallelism: 4},
+		func([]any) error { rows++; return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rows != n-10 || s.batches.Load() != 5 || s.getKeys.Load() != 2*n || s.found.Load() != n+n*2/3 ||
+		s.filterIn.Load() != n || s.filterOut.Load() != n-10 || s.valueBytes.Load() == 0 || s.fetchNs.Load() == 0 {
+		t.Errorf("rows %d, stats batches %d keys %d found %d in %d out %d bytes %d fetch %d", rows, s.batches.Load(),
+			s.getKeys.Load(), s.found.Load(), s.filterIn.Load(), s.filterOut.Load(), s.valueBytes.Load(), s.fetchNs.Load())
+	}
+}

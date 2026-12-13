@@ -143,7 +143,7 @@ func (s *Session) StreamReport(ctx context.Context, q *stores.Query, in []stores
 			}
 		}
 	}
-	var inEmit time.Duration
+	var inEmit, sizing time.Duration
 	start := time.Now()
 	err := db.Stream(ctx, s.reg, q, in, func(raw []any) error {
 		t0 := time.Now()
@@ -151,11 +151,16 @@ func (s *Session) StreamReport(ctx context.Context, q *stores.Query, in []stores
 			rep.FirstRow = t0.Sub(start)
 		}
 		rep.Rows++
+		for _, v := range raw {
+			rep.Bytes += stores.PayloadSize(v)
+		}
+		t1 := time.Now()
+		sizing += t1.Sub(t0)
 		if err := Decode(q, raw); err != nil {
 			return err
 		}
-		t1 := time.Now()
-		rep.Decode += t1.Sub(t0)
+		rep.Decode += time.Since(t1)
+		t1 = time.Now()
 		err := emit(raw)
 		inEmit += time.Since(t1)
 		return err
@@ -164,7 +169,7 @@ func (s *Session) StreamReport(ctx context.Context, q *stores.Query, in []stores
 	if rep.Rows == 0 {
 		rep.FirstRow = total
 	} else {
-		rep.Receive = max(total-rep.FirstRow-rep.Decode-inEmit, 0)
+		rep.Receive = max(total-rep.FirstRow-rep.Decode-inEmit-sizing, 0)
 	}
 	return rep, err
 }

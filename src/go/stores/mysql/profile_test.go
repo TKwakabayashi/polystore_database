@@ -20,3 +20,29 @@ func TestAnalyzeRoot(t *testing.T) {
 		}
 	}
 }
+
+func TestAnalyzePhases(t *testing.T) {
+	out := "-> Filter: (Person.id = 1)  (cost=1136 rows=1064) (actual time=1.24..1.81 rows=1 loops=1)\n" +
+		"    -> Index lookup on Person using PRIMARY (uuid=x)  (cost=0.25 rows=1) (actual time=0.002..0.003 rows=2 loops=10)\n" +
+		"        -> Table scan on t  (cost=1 rows=1) (never executed)"
+	got := analyzePhases(out)
+	want := []struct {
+		name  string
+		depth int
+		d     time.Duration
+		rows  int64
+	}{
+		{"Filter: (Person.id = 1)", 0, 1810 * time.Microsecond, 1},
+		{"Index lookup on Person using PRIMARY (uuid=x)", 1, 30 * time.Microsecond, 20},
+		{"Table scan on t", 2, 0, 0},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %d phases: %+v", len(got), got)
+	}
+	for i, w := range want {
+		g := got[i]
+		if g.Name != w.name || g.Depth != w.depth || g.Time != w.d || g.Rows != w.rows {
+			t.Errorf("phase %d: got %+v, want %+v", i, g, w)
+		}
+	}
+}
