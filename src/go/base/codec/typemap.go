@@ -29,6 +29,8 @@ func MapToSQLType(t string) string {
 	case "json":
 		// complex values (arrays, structs) are stored as JSON strings
 		return "JSON"
+	case "bytes":
+		return "LONGBLOB"
 	default:
 		// unknown types are stored as text to be safe
 		return "TEXT COLLATE " + SQLTextCollation
@@ -61,6 +63,8 @@ func MapToCassandraType(typeName string) string {
 	case "json":
 		// complex values (arrays, structs) are stored as JSON text
 		return "text"
+	case "bytes":
+		return "blob"
 	default:
 		panic(fmt.Sprintf("unsupported cassandra type mapping for: %s", typeName))
 	}
@@ -85,7 +89,7 @@ func MapToClickHouseType(typeName string) string {
 		t = "Date32" // Date only covers 1970-2149
 	case "boolean", "bool":
 		t = "Bool"
-	default: // string / text / list and json (JSON strings) / unknown types
+	default: // string / text / bytes / list and json (JSON strings) / unknown types
 		t = "String"
 	}
 	return "Nullable(" + t + ")"

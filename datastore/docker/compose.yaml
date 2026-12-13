@@ -19,6 +19,13 @@
 #
 # Cassandra's (widecolumn) keyspace must be created once:
 #   docker compose --env-file ../datasets/openalex/dataset.env --profile init run --rm cassandra-init
+#
+# Memory budgets for experiments (unset: no limit and the products' defaults). A container's limit also caps the
+# OS file cache charged to it (cgroup v2):
+#   NEO4J_MEM_LIMIT / MONGO_MEM_LIMIT / MYSQL_MEM_LIMIT / CASSANDRA_MEM_LIMIT / CLICKHOUSE_MEM_LIMIT (e.g. 6g)
+#   MYSQL_BUFFER_POOL (InnoDB buffer pool, e.g. 512M), MONGO_WT_CACHE_GB (WiredTiger cache, e.g. 0.5),
+#   CASSANDRA_HEAP, NEO4J_HEAP_* / NEO4J_PAGECACHE
+# NEO4J_TRACK_CPU=true makes Neo4j report each query's CPU time (store profiles, cpu_ns in spans.csv).
 
 name: polystore-${VOLUMES:-${DATASET:-ldbc_snb_sf1}}
 
@@ -49,6 +56,9 @@ services:
       # (the export step of migrate_ldbc_to_neo4j5.sh runs with it on)
       NEO4J_apoc_export_file_enabled: ${NEO4J_APOC_EXPORT:-false}
       NEO4J_apoc_import_file_enabled: ${NEO4J_APOC_IMPORT:-false}
+      # Per-query CPU time in SHOW TRANSACTIONS (the runner's store profiles); Community reads it only at startup.
+      NEO4J_db_track__query__cpu__time: ${NEO4J_TRACK_CPU:-false}
+    mem_limit: ${NEO4J_MEM_LIMIT:-0}
     volumes:
       - neo4j_data:/data
       - neo4j_import:/var/lib/neo4j/import
@@ -73,6 +83,8 @@ services:
 
   mongo:
     image: ${MONGO_IMAGE:-mongo:7}
+    command: mongod ${MONGO_WT_CACHE_GB:+--wiredTigerCacheSizeGB=${MONGO_WT_CACHE_GB}}
+    mem_limit: ${MONGO_MEM_LIMIT:-0}
     ports:
       - "${MONGO_PORT:-27017}:27017"
     volumes:
@@ -80,6 +92,8 @@ services:
 
   mysql:
     image: ${MYSQL_IMAGE:-mysql:8}
+    command: mysqld ${MYSQL_BUFFER_POOL:+--innodb-buffer-pool-size=${MYSQL_BUFFER_POOL}}
+    mem_limit: ${MYSQL_MEM_LIMIT:-0}
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     environment:
@@ -97,6 +111,7 @@ services:
     environment:
       MAX_HEAP_SIZE: ${CASSANDRA_HEAP:-1G}
       HEAP_NEWSIZE: ${CASSANDRA_HEAP_NEW:-200M}
+    mem_limit: ${CASSANDRA_MEM_LIMIT:-0}
     volumes:
       - cassandra_data:/var/lib/cassandra
 

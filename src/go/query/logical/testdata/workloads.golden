@@ -493,6 +493,116 @@ Limit[20]
               GetProperty(person.id) [node:Person]
                 EntityScan(person:Person)
 
+### RA1
+Projection[f.id]
+  GetProperty(f.id) [node:Person]
+    Distinct
+      Projection[f]
+        Filter((f.gender = "male"))
+          GetProperty(f.gender) [node:Person]
+            Filter((a <> f))
+              VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) seg[all(n IN nodes WHERE (n.gender = "male"))]
+                Filter((a.id = 14))
+                  GetProperty(a.id) [node:Person]
+                    Filter((a.gender = "male"))
+                      GetProperty(a.gender) [node:Person]
+                        EntityScan(a:Person)
+
+### RA1L
+Projection[f.id]
+  GetProperty(f.id) [node:Person]
+    Distinct
+      Projection[f]
+        Filter((f.gender = "male"))
+          GetProperty(f.gender) [node:Person]
+            Filter((a <> f))
+              VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person)) seg[all(n IN nodes WHERE (n.gender = "male"))]
+                Filter((a.id = 14))
+                  GetProperty(a.id) [node:Person]
+                    Filter((a.gender = "male"))
+                      GetProperty(a.gender) [node:Person]
+                        EntityScan(a:Person)
+
+### RB1
+Projection[f.id]
+  GetProperty(f.id) [node:Person]
+    Distinct
+      Projection[f]
+        Filter((a <> f))
+          VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+            Filter((a.id = 14))
+              GetProperty(a.id) [node:Person]
+                EntityScan(a:Person)
+
+### RB1L
+Projection[f.id]
+  GetProperty(f.id) [node:Person]
+    Distinct
+      Projection[f]
+        Filter((a <> f))
+          VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person))
+            Filter((a.id = 14))
+              GetProperty(a.id) [node:Person]
+                EntityScan(a:Person)
+
+### RB2
+Projection[f.id]
+  GetProperty(f.id) [node:Person]
+    Distinct
+      Projection[f]
+        Filter((a <> f))
+          VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+            Filter((a.id = 14))
+              GetProperty(a.id) [node:Person]
+                EntityScan(a:Person)
+
+### RBI1
+Projection[a.id, b.id, d]
+  GetProperty(b.id) [node:Person]
+    GetProperty(a.id) [node:Person]
+      Aggregation[keys: a, b | min(len) AS d]
+        Projection[a, b, length(p) AS len]
+          ProjectPath(p = [a, _seg__r0, b])
+            Filter((_vl__r0 = b))
+              VarLengthExpand((a)-[_r0:KNOWS*1..]-(_vl__r0:Person)) seg[all(n IN nodes WHERE (n.gender = "male"))]
+                Filter((b.gender = "male"))
+                  GetProperty(b.gender) [node:Person]
+                    Filter((a.gender = "male"))
+                      GetProperty(a.gender) [node:Person]
+                        NodeHashJoin[cartesian]
+                          Filter((a.id = 14))
+                            GetProperty(a.id) [node:Person]
+                              EntityScan(a:Person)
+                          Filter((b.id = 440))
+                            GetProperty(b.id) [node:Person]
+                              EntityScan(b:Person)
+
+### RC1
+Projection[f.id]
+  GetProperty(f.id) [node:Person]
+    Distinct
+      Projection[f]
+        Filter((a <> f))
+          VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+            Filter((a.id = 14))
+              GetProperty(a.id) [node:Person]
+                EntityScan(a:Person)
+
+### RD1
+Projection[f.id]
+  GetProperty(f.id) [node:Person]
+    Distinct
+      Projection[f]
+        Filter((f.birthday >= "1982-01-01"))
+          GetProperty(f.birthday) [node:Person]
+            Filter((a <> f))
+              VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) seg[all(n IN nodes WHERE (n.birthday >= "1982-01-01"))]
+                Filter((a.id = 14))
+                  GetProperty(a.id) [node:Person]
+                    Filter((a.birthday >= "1982-01-01"))
+                      GetProperty(a.birthday) [node:Person]
+                        EntityScan(a:Person)
+
 ### TP1
 Limit[20]
   Sort[replyCount DESC, author.lastName ASC]

@@ -39,11 +39,12 @@ type Executor struct {
 	sets     map[string]*ir.IDSet               // id sets computed by the set plans of a WithSets root
 	boundOps map[*physical.Coord]ir.Node        // coordinator operators with their sets bound
 	memos    map[*physical.StepExpand]*stepMemo // condition results per element id of each StepExpand
+	rmemos   map[*physical.RoundExpand]*roundMemo
 }
 
 // New makes an Executor. types looks up property types for compiling native queries.
 func New(ctx context.Context, be Backend, types stores.TypeFn, opt ExecOptions) *Executor {
-	ctx = stores.WithKVFetch(ctx, stores.KVFetch{BatchKeys: opt.KVBatchKeys, Parallelism: opt.KVFetchParallelism})
+	ctx = stores.WithKVFetch(ctx, stores.KVFetch{BatchKeys: opt.KVBatchKeys, Parallelism: opt.KVFetchParallelism, Index: opt.KVIndex})
 	e := &Executor{opt: opt, ctx: ctx, be: be, types: types, compile: dbs.Compile}
 	if c, ok := be.(Compiler); ok {
 		e.compile = c.Compile
@@ -88,6 +89,8 @@ func (e *Executor) step(n physical.Node, inputs [][]Row) ([]Row, error) {
 		}
 	case *physical.StepExpand:
 		out, err = e.stepExpand(x, inputs[0])
+	case *physical.RoundExpand:
+		out, err = e.roundExpand(x, inputs[0])
 	case *physical.ArgRows:
 		out = e.argRows(x)
 	case *physical.OptionalApply:

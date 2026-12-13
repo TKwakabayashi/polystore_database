@@ -150,10 +150,14 @@ func Typed(v any, typ string) any {
 	return out
 }
 
-// LitType returns the column's type name when the other side of a comparison or IN is a column.
+// LitType returns the property's type name when the other side of a comparison or IN is a column or an element
+// property (own holds the element variable while its condition is rendered).
 func LitType(other ir.Expr, own map[string]Owner, types stores.TypeFn) string {
-	if c, ok := other.(*ir.Column); ok {
-		return ColType(c.Key, own, types)
+	switch x := other.(type) {
+	case *ir.Column:
+		return ColType(x.Key, own, types)
+	case *ir.ElemProp:
+		return ColType(x.Var+"."+x.Prop, own, types)
 	}
 	return ""
 }

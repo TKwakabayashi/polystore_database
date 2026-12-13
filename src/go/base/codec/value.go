@@ -63,6 +63,15 @@ func EncodeForKVS(val interface{}, targetType string) ([]byte, error) {
 	case "json":
 		// complex values (arrays, structs) are stored as JSON (entity keys only; no reverse index)
 		return json.Marshal(val)
+
+	case "bytes":
+		// raw bytes are stored as they are (entity keys only; no reverse index)
+		switch v := val.(type) {
+		case []byte:
+			return v, nil
+		case string:
+			return []byte(v), nil
+		}
 	}
 
 	return nil, fmt.Errorf("KVS encode unsupported type: %T for target %s", val, targetType)
@@ -119,6 +128,10 @@ func DecodeValue(valBytes []byte, typeName string) interface{} {
 	case "date", "datetime":
 		// returned as a string; ParseToNative converts it to time.Time
 		return string(valBytes)
+
+	case "bytes":
+		// copied: the store may reuse the buffer it read into
+		return bytes.Clone(valBytes)
 
 	case "json":
 		// restore complex values stored as JSON
@@ -242,6 +255,9 @@ func ParseToNative(val interface{}, targetType string) (interface{}, error) {
 			return nil, fmt.Errorf("invalid type for bool: %T", val)
 		}
 
+	case "bytes":
+		return toBytes(val)
+
 	default:
 		// no type given: return as is
 		return val, nil
@@ -311,6 +327,12 @@ func PrepareForDB(val interface{}, targetType string, destType string) (interfac
 			}
 		case "bool", "boolean":
 			return val, nil
+		case "bytes":
+			// ClickHouse String holds arbitrary bytes
+			if b, ok := val.([]byte); ok {
+				return string(b), nil
+			}
+			return val, nil
 		default:
 			if s, ok := val.(string); ok {
 				return s, nil
@@ -330,6 +352,17 @@ func PrepareForDB(val interface{}, targetType string, destType string) (interfac
 		}
 	}
 	return val, nil
+}
+
+// toBytes returns raw bytes from []byte or from a string holding them (stores without a binary type).
+func toBytes(val interface{}) ([]byte, error) {
+	switch v := val.(type) {
+	case []byte:
+		return v, nil
+	case string:
+		return []byte(v), nil
+	}
+	return nil, fmt.Errorf("invalid type for bytes: %T", val)
 }
 
 func UnmarshalWithNumber(data []byte, v interface{}) error {

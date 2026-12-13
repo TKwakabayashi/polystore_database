@@ -67,7 +67,7 @@ func (e *Executor) iter(ctx context.Context, n physical.Node, width, workers int
 
 func isStoreAccess(n physical.Node) bool {
 	switch n.(type) {
-	case *physical.StoreQuery, *physical.ListFetch, *physical.StepExpand:
+	case *physical.StoreQuery, *physical.ListFetch, *physical.StepExpand, *physical.RoundExpand:
 		return true
 	}
 	return false

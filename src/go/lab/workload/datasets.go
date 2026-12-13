@@ -39,6 +39,7 @@ var Datasets = map[string]map[string]Workload{
 	"wiki_revision":     wikiRevisionWorkloads,
 	"imdb":              imdbWorkloads,
 	"openalex":          openalexWorkloads,
+	"surveillance":      surveillanceWorkloads,
 }
 
 // LDBC is the dataset (schema) of the ldbc_snb workloads.

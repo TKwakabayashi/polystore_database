@@ -1,0 +1,37 @@
+{
+  "name": "e1e3_copy_small",
+  "mode": "run",
+  "workloads": [
+    "RBI1"
+  ],
+  "placements": [
+    "mongo",
+    "clickhouse",
+    "cassandra"
+  ],
+  "models": [
+    "bulk"
+  ],
+  "tunings": [
+    {
+      "label": "k1",
+      "path_preds": "rounds",
+      "rounds": {
+        "k": 1
+      }
+    }
+  ],
+  "migrate": [
+    {
+      "kind": "node",
+      "entity": "Message",
+      "props": [
+        "length",
+        "language"
+      ]
+    }
+  ],
+  "warmup": 0,
+  "trials": 1,
+  "timeout": "60s"
+}

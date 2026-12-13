@@ -23,6 +23,18 @@ func (pl *planner) addGraph(st *state, op ir.Node, need []string) error {
 // return the segment, the element values are fetched, and the coordinator evaluates the condition
 // (PathPost), or the expansion runs hop by hop with the conditions checked at each hop (PathStepwise, StepExpand).
 func (pl *planner) addVarLength(st *state, x *ir.VarLengthExpand) error {
+	if pl.opt.PathPredicates == PathRounds {
+		re, err := pl.roundExpand(x)
+		switch {
+		case err == nil:
+			pl.close(st)
+			re.Input = st.phys
+			st.phys = re
+			return nil
+		case pl.opt.Rounds != nil:
+			return err
+		}
+	}
 	if pl.opt.PathPredicates == PathStepwise {
 		if se, ok := pl.stepExpand(x); ok {
 			pl.close(st)

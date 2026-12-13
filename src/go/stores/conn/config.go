@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"polystore_database/src/go/base/kind"
 )
 
 // Config is config/config.json: the running dataset, where the datastore directory is, and the database
@@ -18,6 +20,7 @@ type Config struct {
 	MySQL      *MySQLConfig      `json:"mysql,omitempty"`
 	ClickHouse *ClickHouseConfig `json:"clickhouse,omitempty"` // columnar
 	Cassandra  *CassandraConfig  `json:"cassandra,omitempty"`  // widecolumn
+	KV         *KVConfig         `json:"kv,omitempty"`         // LevelDB / RocksDB (opened in this process)
 
 	dir string // the config file's directory (relative paths start here)
 }
@@ -43,6 +46,26 @@ type MySQLConfig struct {
 type CassandraConfig struct {
 	Hosts    []string `json:"hosts"`
 	Keyspace string   `json:"keyspace"`
+}
+
+// KVConfig sizes the block caches of the key-value stores in MiB (0: the default, 8 MiB for LevelDB and
+// 256 MiB for RocksDB). The stores run in this process, so the caches count to its memory.
+type KVConfig struct {
+	LevelDBBlockCacheMB int `json:"leveldb_block_cache_mb"`
+	RocksDBBlockCacheMB int `json:"rocksdb_block_cache_mb"`
+}
+
+func (c Config) kvBlockCacheMB(k kind.Kind) int {
+	if c.KV == nil {
+		return 0
+	}
+	switch k {
+	case kind.LevelDB:
+		return c.KV.LevelDBBlockCacheMB
+	case kind.RocksDB:
+		return c.KV.RocksDBBlockCacheMB
+	}
+	return 0
 }
 
 // defaultDatastore is the datastore directory relative to config/.

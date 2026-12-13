@@ -24,6 +24,9 @@ type Options struct {
 	UniqueKeys []string
 	// PathPredicates is how conditions on the elements inside a path are evaluated when their values are not in Neo4j.
 	PathPredicates PathStrategy
+	// Rounds configures PathRounds (nil: rounds of one hop with the query's own conditions, and expansions it
+	// cannot run fall back to PathPost; set: such expansions are an error).
+	Rounds *RoundsConfig
 }
 
 // PathStrategy is how conditions on path elements (all / none / any over nodes(p), segment conditions) whose
@@ -42,9 +45,12 @@ const (
 	// whose new relationship or inner node fails the segment condition before expanding further (StepExpand).
 	// Bounded ranges with a minimum of at least 1; any / single fall back.
 	PathStepwise
+	// PathRounds runs a variable-length expansion in rounds of up to K hops from the coordinator, with path rules
+	// and frontier operations at the round boundaries (RoundExpand, Options.Rounds; rounds.go).
+	PathRounds
 )
 
-var pathStrategyNames = [...]string{"post", "prefilter", "stepwise"}
+var pathStrategyNames = [...]string{"post", "prefilter", "stepwise", "rounds"}
 
 func (s PathStrategy) String() string {
 	if int(s) < len(pathStrategyNames) {
@@ -53,12 +59,12 @@ func (s PathStrategy) String() string {
 	return fmt.Sprintf("PathStrategy(%d)", int(s))
 }
 
-// ParsePathStrategy reads a strategy name (post / prefilter / stepwise).
+// ParsePathStrategy reads a strategy name (post / prefilter / stepwise / rounds).
 func ParsePathStrategy(s string) (PathStrategy, error) {
 	for i, n := range pathStrategyNames {
 		if n == s {
 			return PathStrategy(i), nil
 		}
 	}
-	return 0, fmt.Errorf("unknown path predicate strategy %q (post / prefilter / stepwise)", s)
+	return 0, fmt.Errorf("unknown path predicate strategy %q (post / prefilter / stepwise / rounds)", s)
 }

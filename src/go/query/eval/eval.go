@@ -303,6 +303,8 @@ func evalCall(x *ir.Call, r Row, ec ElemCtx) (any, error) {
 			return int64(len(v)), nil
 		case string:
 			return int64(len([]rune(v))), nil
+		case []byte:
+			return int64(len(v)), nil
 		}
 	case "abs":
 		switch v := args[0].(type) {

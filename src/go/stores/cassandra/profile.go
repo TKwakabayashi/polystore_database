@@ -3,6 +3,7 @@ package cassandra
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/gocql/gocql"
@@ -65,4 +66,38 @@ func (DB) Profile(ctx context.Context, reg *conn.Registry, q *stores.Query, in [
 	_ = it.Close()
 	p.Raw = map[string]any{"duration_us": micros, "events": events}
 	return p, nil
+}
+
+// CacheCounters reads the hits and requests of Cassandra's caches from system_views.caches (server-wide;
+// stores.CacheCounter): <name>_hits and <name>_requests per cache.
+func (DB) CacheCounters(ctx context.Context, reg *conn.Registry) (map[string]int64, error) {
+	sess, ok := reg.Cassandra()
+	if !ok {
+		return nil, fmt.Errorf("executor: widecolumn (cassandra) not connected")
+	}
+	iter := sess.Query(`SELECT name, hit_count, request_count FROM system_views.caches`).WithContext(ctx).Iter()
+	out := map[string]int64{}
+	var name string
+	var hits, reqs int64
+	for iter.Scan(&name, &hits, &reqs) {
+		out[name+"_hits"], out[name+"_requests"] = hits, reqs
+	}
+	if err := iter.Close(); err != nil {
+		return nil, fmt.Errorf("cassandra system_views.caches: %w", err)
+	}
+	return out, nil
+}
+
+// CacheSummary sums the caches that serve reads (all but the counter cache). Data blocks are read through the
+// OS page cache, which Cassandra does not count.
+func (DB) CacheSummary(d map[string]int64) (hits, misses, readBytes int64) {
+	for k, h := range d {
+		name, ok := strings.CutSuffix(k, "_hits")
+		if !ok || strings.Contains(name, "counter") {
+			continue
+		}
+		hits += h
+		misses += d[name+"_requests"] - h
+	}
+	return hits, misses, 0
 }

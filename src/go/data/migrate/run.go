@@ -16,8 +16,14 @@ type Result struct {
 	Duration time.Duration
 }
 
-// Run runs migs in order with the connections and record path of cfg.
+// Run runs migs in order with the connections and record path of cfg (each migration opens the stores it uses).
 func Run(ctx context.Context, cfg conn.Config, migs []MigrationConfig) ([]Result, error) {
+	return RunWith(ctx, cfg, nil, migs)
+}
+
+// RunWith is Run on the stores of reg (nil: as Run). A process that keeps reg open must pass it: LevelDB and
+// RocksDB lock their directory, so opening them again in the same process fails.
+func RunWith(ctx context.Context, cfg conn.Config, reg *conn.Registry, migs []MigrationConfig) ([]Result, error) {
 	results := make([]Result, 0, len(migs))
 	for _, mc := range migs {
 		mc.MappingPath = cfg.MappingPath()
@@ -26,7 +32,7 @@ func Run(ctx context.Context, cfg conn.Config, migs []MigrationConfig) ([]Result
 		}
 
 		start := time.Now()
-		count, err := MigrateData(mc, cfg)
+		count, err := migrateData(mc, cfg, reg)
 		dur := time.Since(start)
 		if err != nil {
 			return results, fmt.Errorf("migrate %s: %w", mc.Entity, err)

@@ -117,7 +117,8 @@ func (e *Executor) bindNode(n ir.Node) (ir.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			preds[i] = ir.SegPred{Part: sp.Part, Var: sp.Var, Pred: p}
+			sp.Pred = p
+			preds[i] = sp
 		}
 		y.SegPreds = preds
 	}

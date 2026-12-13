@@ -131,12 +131,50 @@ python3 ../../analysis/summarize.py ../../results/<folder>
 ```
 
 A spec (fields: `Spec` in `src/go/lab/runner/spec.go`, examples in `src/go/lab/specs/`) runs workloads
-× query versions × parameter cases × placements × iteration models × tunings. `"verify": true` compares
-every result with Neo4j running the original Cypher; `"mode": "profile"` records spans per operator, with
-store calls split into first row / receive / decode; `"store_profile": true` records each database's own
-profile (Neo4j PROFILE, MySQL EXPLAIN ANALYZE, MongoDB explain, ClickHouse query_log, Cassandra tracing);
-`"pprof": true` writes Go profiles. Specs with `"mode": "opbench"` run the per-operator benchmark
-(`src/go/lab/opbench/specs/`). Results go to `results/<date>_<name>/`.
+× query versions × parameter cases × placements × iteration models × tunings. Results go to
+`results/<date>_<name>/`; `analysis/summarize.py` prints medians with bootstrap 95% intervals.
+
+- `"verify": true` compares every result with Neo4j running the original Cypher and writes the expected results
+  to `oracle.json`; `"oracle_from": "<path>/oracle.json"` compares with such a file instead (for stores where
+  Neo4j no longer holds every property).
+- `"mode": "profile"` records spans per operator, with store calls split into first row / receive / decode.
+- `"store_profile": true` records each database's own profile (Neo4j PROFILE, MySQL EXPLAIN ANALYZE, MongoDB
+  explain, ClickHouse query_log, Cassandra tracing) with its cache hits / misses and bytes read from files (Neo4j
+  page cache through `SHOW TRANSACTIONS`, InnoDB buffer pool, WiredTiger cache, ClickHouse mark cache, Cassandra
+  caches, LevelDB / RocksDB block cache). `"store_profile_first"` takes it before the warmup,
+  `"store_profile_trials": N` repeats it, and `"store_profile_serial_kv"` reads the key-value stores serially in it.
+- `"pprof": true` writes Go profiles. Specs with `"mode": "opbench"` run the per-operator benchmark
+  (`src/go/lab/opbench/specs/`).
+- A tuning with `"path_preds": "rounds"` runs variable-length expansions in rounds of k hops: one Neo4j query per
+  round from the frontier, with element conditions, path rules (monotone, budget, count, simple, ...) and frontier
+  operations (top_n, stop_on, limit, adaptive_k) applied at the round boundaries, and partial paths merged per node
+  and rule state. `"rounds": {...}` overrides the fields it names in the workload's configuration (the RA / RB / RC / RD workloads,
+  `src/go/lab/specs/rounds.json`; `docs/round_expansion.md` locally). Their expected results come from
+  `<name>.oracle.cypher`; runs.csv then has the configuration's `semantics` and a `recall`, `match` can be `subset`, `rows_hash` compares
+  conditions without an oracle (the same answer for every k),
+  and `rounds.csv` records every round. `"oracle_rows": true` keeps the expected rows in `oracle.json`.
+
+Every trial records the coordinator's Go heap and peak resident memory and Neo4j's JVM GC and heap; every run
+writes `environment.json` (docker VM, containers' images, memory limits and settings, the stores' cache sizes)
+and a copy of the record mapping (`record_mapping.json`).
+
+Cache experiments (`docs/neo4j_cache_pollution.md` locally):
+
+- `"docker_project"` (e.g. `polystore-ldbc_sf1`) records each container's memory and I/O per condition
+  (`containers.csv`) and lets the runner restart containers; `"cold_restart": ["neo4j"]` and
+  `"drop_os_cache": true` start every condition on cold caches.
+- `"background": {"workload": "IS1", "clients": 2}` runs another workload during each condition
+  (`background.csv`; `"with_profile": true` also during store profiles taken first).
+- `"placement_order": "shuffle"` (optional `"seed"`) varies the order of placements.
+- Columns already on a placement's store are not copied again; copies to the key-value stores and Cassandra are
+  flushed to their files.
+- `src/go/lab/scripts/cache_sweep.sh` runs a spec once per Neo4j page cache size and `analysis/sweep.py`
+  tabulates the sizes. `NEO4J_TRACK_CPU=true` in compose makes Neo4j report each query's CPU time.
+- Preparing stores: `go run ./cmd/admin migrate -spec SPEC -migmode graph_to_kvs` moves (copies and deletes from
+  Neo4j) a spec's migrate list, `admin flush` writes the key-value stores' memtables to their files, and
+  `admin neo4j-rebuild -out DIR` writes a script that rebuilds Neo4j with only the columns the record keeps there.
+- Memory budgets: compose variables (`*_MEM_LIMIT`, `MYSQL_BUFFER_POOL`, `MONGO_WT_CACHE_GB`, see
+  `datastore/docker/compose.yaml`) and `kv` in the config for the key-value block caches.
 
 Internal behavior (iteration model, pushdown, vector size, ...) is switched in `src/go/settings/`, not on
 the command line: flags only say what to run.

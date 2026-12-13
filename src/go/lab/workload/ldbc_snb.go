@@ -39,6 +39,15 @@ var ldbcSnbWorkloads = map[string]Workload{
 	"VP2": {Define: DefineWorkloadVP2},
 	"VP3": {Define: DefineWorkloadVP3},
 	"VP4": {Define: DefineWorkloadVP4},
+	// Experiments (custom): KNOWS traversals run in rounds with conditions at the boundaries (ldbc_snb_rounds.go).
+	"RA1":  {Define: DefineWorkloadRA1},
+	"RA1L": {Define: DefineWorkloadRA1L},
+	"RB1":  {Define: DefineWorkloadRB1},
+	"RB1L": {Define: DefineWorkloadRB1L},
+	"RB2":  {Define: DefineWorkloadRB2},
+	"RC1":  {Define: DefineWorkloadRC1},
+	"RD1":  {Define: DefineWorkloadRD1},
+	"RBI1": {Define: DefineWorkloadRBI1},
 	// Workloads that validate the expression features.
 	"INLIST":   {Define: DefineWorkloadINLIST},
 	"ISNULL":   {Define: DefineWorkloadISNULL},

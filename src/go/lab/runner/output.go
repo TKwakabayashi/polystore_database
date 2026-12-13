@@ -3,6 +3,7 @@ package runner
 import (
 	"encoding/csv"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,25 +15,62 @@ import (
 )
 
 var (
-	runHeader = []string{"run", "spec", "workload", "query", "case", "params", "placement", "model", "tuning", "vector",
-		"chunk", "trial", "rows", "plan_ms", "exec_ms", "round_trips", "trips_by_store", "exec_kind", "match", "status"}
+	runHeader = append(append([]string{"run", "spec", "workload", "query", "case", "params", "placement", "model", "tuning", "vector",
+		"chunk", "trial", "rows", "plan_ms", "exec_ms", "round_trips", "trips_by_store", "exec_kind", "match", "status"}, memHeader...),
+		"semantics", "recall", "rows_hash")
+	roundHeader = []string{"run", "workload", "query", "case", "placement", "model", "tuning", "trial", "step", "call", "round",
+		"side", "k", "frontier", "nodes", "paths", "fetched", "kept", "ends", "ms", "excluded"}
 	migrationHeader = []string{"run", "spec", "workload", "placement", "entity", "properties", "rows", "ms"}
 	spanHeader      = []string{"run", "workload", "query", "case", "placement", "model", "tuning", "trial", "span", "parent",
-		"level", "kind", "store", "rows_in", "rows_out", "round_trips", "ns", "db_hits"}
+		"level", "kind", "store", "rows_in", "rows_out", "round_trips", "ns", "db_hits", "cache_hits", "cache_misses", "read_bytes", "cpu_ns"}
 )
 
-func (r *specRun) row(place, model, tuning string, vec, chunk, trial int, res result.Result, match, status string) {
+// row writes one trial to runs.csv. match is true / false / subset (every row expected, fewer rows); semantics is
+// how a rounds configuration's results relate to the Cypher's (exact / walk / subset / approx); recall is the share
+// of expected rows found (when the expected rows are kept); rows_hash identifies the result (the start of rowsHash),
+// so conditions without an oracle can be compared with each other.
+func (r *specRun) row(place, model, tuning string, vec, chunk, trial int, res result.Result, match, status string, m memStats,
+	semantics, recall string) {
 	b, _ := json.Marshal(r.params) // keys sorted
-	_ = r.runs.Write([]string{r.runID, r.s.Name, r.wname, r.qv, r.label, string(b), place, model, tuning,
+	_ = r.runs.Write(append(append([]string{r.runID, r.s.Name, r.wname, r.qv, r.label, string(b), place, model, tuning,
 		strconv.Itoa(vec), strconv.Itoa(chunk), strconv.Itoa(trial), strconv.Itoa(res.RowCount()), ms(res.PlanTime),
-		ms(res.ExecTime), strconv.FormatInt(res.RoundTrips, 10), formatTrips(res.StoreTrips), res.ExecKind, match, status})
+		ms(res.ExecTime), strconv.FormatInt(res.RoundTrips, 10), formatTrips(res.StoreTrips), res.ExecKind, match, status},
+		m.cols()...), semantics, recall, shortHash(res, status)))
+}
+
+func shortHash(res result.Result, status string) string {
+	if status != "ok" {
+		return ""
+	}
+	return rowsHash(res.Rows)[:16]
+}
+
+// writeRounds writes the rounds of every RoundExpand of a trial to rounds.csv.
+func (r *specRun) writeRounds(place, model, tuning, trial string, res result.Result) {
+	head := []string{r.runID, r.wname, r.qv, r.label, place, model, tuning, trial}
+	for _, st := range res.Steps {
+		for _, rm := range st.Rounds {
+			stores := slices.Sorted(maps.Keys(rm.Fetched))
+			fetched := make([]string, len(stores))
+			for i, k := range stores {
+				fetched[i] = k + ":" + strconv.Itoa(rm.Fetched[k])
+			}
+			_ = r.rounds.Write(append(slices.Clone(head), strconv.Itoa(st.Step), strconv.Itoa(rm.Call),
+				strconv.Itoa(rm.Round), rm.Side, strconv.Itoa(rm.K), strconv.Itoa(rm.Frontier), strconv.Itoa(rm.Nodes),
+				strconv.Itoa(rm.Paths), strings.Join(fetched, ";"), strconv.Itoa(rm.Kept), strconv.Itoa(rm.Ends), ms(rm.Duration),
+				strconv.Itoa(rm.Excluded)))
+		}
+	}
+	r.rounds.Flush()
 }
 
 // writeSpans writes one L3 span per executed operator (leaf to root; the query is span 0) and, under each
 // operator that queried a store, its store calls' first row / receive / decode times.
 func (r *specRun) writeSpans(place, model, tuning, trial string, res result.Result) {
 	head := []string{r.runID, r.wname, r.qv, r.label, place, model, tuning, trial}
-	row := func(cols ...string) { _ = r.spans.Write(append(append([]string{}, head...), cols...)) }
+	row := func(cols ...string) {
+		_ = r.spans.Write(append(append(append([]string{}, head...), cols...), "", "", "", ""))
+	}
 	row("0", "", "L2", "query", "", "", strconv.Itoa(res.RowCount()), strconv.FormatInt(res.RoundTrips, 10), ns(res.ExecTime), "")
 	for _, st := range res.Steps {
 		sid := strconv.Itoa(st.Step)
@@ -52,8 +90,9 @@ func (r *specRun) writeSpans(place, model, tuning, trial string, res result.Resu
 }
 
 // writeStoreProfiles writes the stores' reports (L4) of a profiled trial: one span per store query under its
-// operator (trial "l4"), and the raw output per operator to l4/<condition>.json.
-func (r *specRun) writeStoreProfiles(place, model, tuning string, res result.Result) error {
+// operator (trial "l4", "l4-2", ..., with the store's cache hits / misses and bytes read from files), and the
+// raw output per operator to l4/<condition>[_<trial>].json.
+func (r *specRun) writeStoreProfiles(place, model, tuning, trial string, res result.Result) error {
 	type stepOut struct {
 		Step     int                   `json:"step"`
 		Op       string                `json:"op"`
@@ -61,7 +100,7 @@ func (r *specRun) writeStoreProfiles(place, model, tuning string, res result.Res
 		Profiles []result.StoreProfile `json:"profiles"`
 	}
 	var out []stepOut
-	head := []string{r.runID, r.wname, r.qv, r.label, place, model, tuning, "l4"}
+	head := []string{r.runID, r.wname, r.qv, r.label, place, model, tuning, trial}
 	for _, st := range res.Steps {
 		if len(st.Profiles) == 0 {
 			continue
@@ -69,7 +108,9 @@ func (r *specRun) writeStoreProfiles(place, model, tuning string, res result.Res
 		sid := strconv.Itoa(st.Step)
 		for i, p := range st.Profiles {
 			_ = r.spans.Write(append(append([]string{}, head...), sid+".p"+strconv.Itoa(i+1), sid, "L4", "store_profile",
-				p.Store, "", strconv.FormatInt(p.Rows, 10), "", ns(p.Time), strconv.FormatInt(p.DBHits, 10)))
+				p.Store, "", strconv.FormatInt(p.Rows, 10), "", ns(p.Time), strconv.FormatInt(p.DBHits, 10),
+				strconv.FormatInt(p.CacheHits, 10), strconv.FormatInt(p.CacheMisses, 10), strconv.FormatInt(p.ReadBytes, 10),
+				cpuCol(p.CPU)))
 		}
 		out = append(out, stepOut{st.Step, st.Op, st.Desc, st.Profiles})
 	}
@@ -84,8 +125,20 @@ func (r *specRun) writeStoreProfiles(place, model, tuning string, res result.Res
 	if err != nil {
 		return err
 	}
-	name := strings.Join([]string{r.wname, r.qv, r.label, place, model, tuning}, "_") + ".json"
+	parts := []string{r.wname, r.qv, r.label, place, model, tuning}
+	if trial != "l4" {
+		parts = append(parts, trial)
+	}
+	name := strings.Join(parts, "_") + ".json"
 	return os.WriteFile(filepath.Join(r.dir, "l4", name), b, 0o644)
+}
+
+// cpuCol is the cpu_ns column: empty when the store did not tell.
+func cpuCol(d time.Duration) string {
+	if d == 0 {
+		return ""
+	}
+	return ns(d)
 }
 
 func formatTrips(byStore map[string]int64) string {

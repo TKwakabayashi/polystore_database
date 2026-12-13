@@ -22,6 +22,7 @@ type stepAcc struct {
 
 	firstRow, receive, decode time.Duration
 	profiles                  []result.StoreProfile
+	rounds                    []result.RoundMetric
 }
 
 // Steps returns the per-operator metrics of the last run (leaf to root; summed over batches in batched models).
@@ -33,7 +34,7 @@ func (e *Executor) Steps() []result.StepMetric {
 		if a, ok := e.acc[n]; ok {
 			out = append(out, result.StepMetric{Step: len(out) + 1, Op: a.op, Desc: a.desc, Store: a.store, Duration: a.dur,
 				InRows: a.in, OutRows: a.out, OutRowsExpanded: a.expanded, RoundTrips: e.trips[n],
-				FirstRow: a.firstRow, Receive: a.receive, Decode: a.decode, Profiles: a.profiles})
+				FirstRow: a.firstRow, Receive: a.receive, Decode: a.decode, Profiles: a.profiles, Rounds: a.rounds})
 		}
 	}
 	return out
@@ -79,6 +80,7 @@ func (e *Executor) reset(root physical.Node) {
 	e.sets = map[string]*ir.IDSet{}
 	e.boundOps = map[*physical.Coord]ir.Node{}
 	e.memos = map[*physical.StepExpand]*stepMemo{}
+	e.rmemos = map[*physical.RoundExpand]*roundMemo{}
 	e.order = nil
 	var walk func(physical.Node)
 	walk = func(n physical.Node) {
@@ -136,6 +138,18 @@ func (e *Executor) report(n physical.Node, r stores.Report) {
 	}
 }
 
+// recordRound adds one round of a RoundExpand to its metrics.
+func (e *Executor) recordRound(n physical.Node, rm result.RoundMetric) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	a, ok := e.acc[n]
+	if !ok {
+		a = &stepAcc{op: opName(n), desc: n.Describe(), store: storeName(n)}
+		e.acc[n] = a
+	}
+	a.rounds = append(a.rounds, rm)
+}
+
 // storeName returns the store an operator queries (empty for coordinator operators).
 func storeName(n physical.Node) string {
 	switch x := n.(type) {
@@ -145,6 +159,8 @@ func storeName(n physical.Node) string {
 		return x.Store.String()
 	case *physical.StepExpand:
 		return x.Hop.Store.String()
+	case *physical.RoundExpand:
+		return x.Chunk.Store.String()
 	}
 	return ""
 }

@@ -1,0 +1,12 @@
+{
+  "name": "e1e3_copy",
+  "mode": "run",
+  "workloads": ["RBI1"],
+  "placements": ["mysql", "mongo", "clickhouse", "cassandra", "kvs"],
+  "models": ["bulk"],
+  "tunings": [{"label": "k1", "path_preds": "rounds", "rounds": {"k": 1}}],
+  "migrate": [{"kind": "node", "entity": "Message", "props": ["length", "language", "content"]}],
+  "warmup": 0,
+  "trials": 1,
+  "timeout": "60s"
+}

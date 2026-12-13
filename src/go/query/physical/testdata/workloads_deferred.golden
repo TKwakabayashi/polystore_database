@@ -3998,6 +3998,924 @@ Coord Projection[other.id, other.firstName]
                 :   GetProperty(person.id) [node:Person]
                 :     EntityScan(person:Person)
 
+### RA1 @graph
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((f.gender = "male"))
+  :           GetProperty(f.gender) [node:Person]
+  :             Filter((a <> f))
+  :               VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) seg[all(n IN nodes WHERE (n.gender = "male"))]
+  :                 Filter((a.id = 14))
+  :                   GetProperty(a.id) [node:Person]
+  :                     Filter((a.gender = "male"))
+  :                       GetProperty(a.gender) [node:Person]
+  :                         EntityScan(a:Person)
+
+### RA1 @relational
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[mysql] in=(f) out=(f)
+          : Filter((f.gender = "male"))
+          :   GetProperty(f.gender) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+              ListFetch[mysql] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[mysql] in=(a) out=(a)
+                    : Filter((a.gender = "male"))
+                    :   GetProperty(a.gender) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RA1 @document
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[mongo] in=(f) out=(f)
+          : Filter((f.gender = "male"))
+          :   GetProperty(f.gender) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+              ListFetch[mongo] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[mongo] in=(a) out=(a)
+                    : Filter((a.gender = "male"))
+                    :   GetProperty(a.gender) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RA1 @columnar
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[clickhouse] in=(f) out=(f)
+          : Filter((f.gender = "male"))
+          :   GetProperty(f.gender) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+              ListFetch[clickhouse] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[clickhouse] in=(a) out=(a)
+                    : Filter((a.gender = "male"))
+                    :   GetProperty(a.gender) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RA1 @widecolumn
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[cassandra] in=(f) out=(f)
+          : Filter((f.gender = "male"))
+          :   GetProperty(f.gender) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+              ListFetch[cassandra] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[cassandra] in=(a) out=(a)
+                    : Filter((a.gender = "male"))
+                    :   GetProperty(a.gender) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RA1 @kvs
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[leveldb] in=(f) out=(f)
+          : Filter((f.gender = "male"))
+          :   GetProperty(f.gender) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+              ListFetch[leveldb] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[leveldb] in=(a) out=(a)
+                    : Filter((a.gender = "male"))
+                    :   GetProperty(a.gender) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RA1L @graph
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((f.gender = "male"))
+  :           GetProperty(f.gender) [node:Person]
+  :             Filter((a <> f))
+  :               VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person)) seg[all(n IN nodes WHERE (n.gender = "male"))]
+  :                 Filter((a.id = 14))
+  :                   GetProperty(a.id) [node:Person]
+  :                     Filter((a.gender = "male"))
+  :                       GetProperty(a.gender) [node:Person]
+  :                         EntityScan(a:Person)
+
+### RA1L @relational
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[mysql] in=(f) out=(f)
+          : Filter((f.gender = "male"))
+          :   GetProperty(f.gender) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+              ListFetch[mysql] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[mysql] in=(a) out=(a)
+                    : Filter((a.gender = "male"))
+                    :   GetProperty(a.gender) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RA1L @document
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[mongo] in=(f) out=(f)
+          : Filter((f.gender = "male"))
+          :   GetProperty(f.gender) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+              ListFetch[mongo] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[mongo] in=(a) out=(a)
+                    : Filter((a.gender = "male"))
+                    :   GetProperty(a.gender) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RA1L @columnar
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[clickhouse] in=(f) out=(f)
+          : Filter((f.gender = "male"))
+          :   GetProperty(f.gender) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+              ListFetch[clickhouse] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[clickhouse] in=(a) out=(a)
+                    : Filter((a.gender = "male"))
+                    :   GetProperty(a.gender) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RA1L @widecolumn
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[cassandra] in=(f) out=(f)
+          : Filter((f.gender = "male"))
+          :   GetProperty(f.gender) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+              ListFetch[cassandra] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[cassandra] in=(a) out=(a)
+                    : Filter((a.gender = "male"))
+                    :   GetProperty(a.gender) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RA1L @kvs
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[leveldb] in=(f) out=(f)
+          : Filter((f.gender = "male"))
+          :   GetProperty(f.gender) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+              ListFetch[leveldb] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[leveldb] in=(a) out=(a)
+                    : Filter((a.gender = "male"))
+                    :   GetProperty(a.gender) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RB1 @graph
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB1 @relational
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB1 @document
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB1 @columnar
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB1 @widecolumn
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB1 @kvs
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB1L @graph
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB1L @relational
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB1L @document
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB1L @columnar
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB1L @widecolumn
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB1L @kvs
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB2 @graph
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB2 @relational
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB2 @document
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB2 @columnar
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB2 @widecolumn
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RB2 @kvs
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RBI1 @graph
+StoreQuery[neo4j] out=(a.id, b.id, d)
+  : Projection[a.id, b.id, d]
+  :   GetProperty(b.id) [node:Person]
+  :     GetProperty(a.id) [node:Person]
+  :       Aggregation[keys: a, b | min(len) AS d]
+  :         Projection[a, b, length(p) AS len]
+  :           Filter((_vl__r0 = b))
+  :             ProjectPath(p = [a, _seg__r0, b])
+  :               VarLengthExpand((a)-[_r0:KNOWS*1..]-(_vl__r0:Person)) seg[all(n IN nodes WHERE (n.gender = "male"))]
+  :                 Filter((b.gender = "male"))
+  :                   GetProperty(b.gender) [node:Person]
+  :                     Filter((a.gender = "male"))
+  :                       GetProperty(a.gender) [node:Person]
+  :                         NodeHashJoin[cartesian]
+  :                           Filter((a.id = 14))
+  :                             GetProperty(a.id) [node:Person]
+  :                               EntityScan(a:Person)
+  :                           Filter((b.id = 440))
+  :                             GetProperty(b.id) [node:Person]
+  :                               EntityScan(b:Person)
+
+### RBI1 @relational
+Coord Projection[a.id, b.id, d]
+  Fetch[neo4j] in=(b) out=(b, b.id)
+    : GetProperty(b.id) [node:Person]
+    :   Argument(b)
+    Fetch[neo4j] in=(a) out=(a, a.id)
+      : GetProperty(a.id) [node:Person]
+      :   Argument(a)
+      Coord Aggregation[keys: a, b | min(len) AS d]
+        Coord Projection[a, b, length(p) AS len]
+          Coord Filter((_vl__r0 = b))
+            Coord ProjectPath(p = [a, _seg__r0, b])
+              Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+                ListFetch[mysql] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                  StoreQuery[neo4j] in=(a) out=(a, _seg__r0, _vl__r0)
+                    : VarLengthExpand((a)-[_r0:KNOWS*1..]-(_vl__r0:Person)) emit _seg__r0
+                    :   Argument(a)
+                    StoreQuery[mysql] in=(b) out=(b)
+                      : Filter((b.gender = "male"))
+                      :   GetProperty(b.gender) [node:Person]
+                      :     Argument(b)
+                      StoreQuery[mysql] in=(a) out=(a)
+                        : Filter((a.gender = "male"))
+                        :   GetProperty(a.gender) [node:Person]
+                        :     Argument(a)
+                        StoreQuery[neo4j] out=(a, b)
+                          : NodeHashJoin[cartesian]
+                          :   Filter((a.id = 14))
+                          :     GetProperty(a.id) [node:Person]
+                          :       EntityScan(a:Person)
+                          :   Filter((b.id = 440))
+                          :     GetProperty(b.id) [node:Person]
+                          :       EntityScan(b:Person)
+
+### RBI1 @document
+Coord Projection[a.id, b.id, d]
+  Fetch[neo4j] in=(b) out=(b, b.id)
+    : GetProperty(b.id) [node:Person]
+    :   Argument(b)
+    Fetch[neo4j] in=(a) out=(a, a.id)
+      : GetProperty(a.id) [node:Person]
+      :   Argument(a)
+      Coord Aggregation[keys: a, b | min(len) AS d]
+        Coord Projection[a, b, length(p) AS len]
+          Coord Filter((_vl__r0 = b))
+            Coord ProjectPath(p = [a, _seg__r0, b])
+              Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+                ListFetch[mongo] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                  StoreQuery[neo4j] in=(a) out=(a, _seg__r0, _vl__r0)
+                    : VarLengthExpand((a)-[_r0:KNOWS*1..]-(_vl__r0:Person)) emit _seg__r0
+                    :   Argument(a)
+                    StoreQuery[mongo] in=(b) out=(b)
+                      : Filter((b.gender = "male"))
+                      :   GetProperty(b.gender) [node:Person]
+                      :     Argument(b)
+                      StoreQuery[mongo] in=(a) out=(a)
+                        : Filter((a.gender = "male"))
+                        :   GetProperty(a.gender) [node:Person]
+                        :     Argument(a)
+                        StoreQuery[neo4j] out=(a, b)
+                          : NodeHashJoin[cartesian]
+                          :   Filter((a.id = 14))
+                          :     GetProperty(a.id) [node:Person]
+                          :       EntityScan(a:Person)
+                          :   Filter((b.id = 440))
+                          :     GetProperty(b.id) [node:Person]
+                          :       EntityScan(b:Person)
+
+### RBI1 @columnar
+Coord Projection[a.id, b.id, d]
+  Fetch[neo4j] in=(b) out=(b, b.id)
+    : GetProperty(b.id) [node:Person]
+    :   Argument(b)
+    Fetch[neo4j] in=(a) out=(a, a.id)
+      : GetProperty(a.id) [node:Person]
+      :   Argument(a)
+      Coord Aggregation[keys: a, b | min(len) AS d]
+        Coord Projection[a, b, length(p) AS len]
+          Coord Filter((_vl__r0 = b))
+            Coord ProjectPath(p = [a, _seg__r0, b])
+              Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+                ListFetch[clickhouse] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                  StoreQuery[neo4j] in=(a) out=(a, _seg__r0, _vl__r0)
+                    : VarLengthExpand((a)-[_r0:KNOWS*1..]-(_vl__r0:Person)) emit _seg__r0
+                    :   Argument(a)
+                    StoreQuery[clickhouse] in=(b) out=(b)
+                      : Filter((b.gender = "male"))
+                      :   GetProperty(b.gender) [node:Person]
+                      :     Argument(b)
+                      StoreQuery[clickhouse] in=(a) out=(a)
+                        : Filter((a.gender = "male"))
+                        :   GetProperty(a.gender) [node:Person]
+                        :     Argument(a)
+                        StoreQuery[neo4j] out=(a, b)
+                          : NodeHashJoin[cartesian]
+                          :   Filter((a.id = 14))
+                          :     GetProperty(a.id) [node:Person]
+                          :       EntityScan(a:Person)
+                          :   Filter((b.id = 440))
+                          :     GetProperty(b.id) [node:Person]
+                          :       EntityScan(b:Person)
+
+### RBI1 @widecolumn
+Coord Projection[a.id, b.id, d]
+  Fetch[neo4j] in=(b) out=(b, b.id)
+    : GetProperty(b.id) [node:Person]
+    :   Argument(b)
+    Fetch[neo4j] in=(a) out=(a, a.id)
+      : GetProperty(a.id) [node:Person]
+      :   Argument(a)
+      Coord Aggregation[keys: a, b | min(len) AS d]
+        Coord Projection[a, b, length(p) AS len]
+          Coord Filter((_vl__r0 = b))
+            Coord ProjectPath(p = [a, _seg__r0, b])
+              Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+                ListFetch[cassandra] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                  StoreQuery[neo4j] in=(a) out=(a, _seg__r0, _vl__r0)
+                    : VarLengthExpand((a)-[_r0:KNOWS*1..]-(_vl__r0:Person)) emit _seg__r0
+                    :   Argument(a)
+                    StoreQuery[cassandra] in=(b) out=(b)
+                      : Filter((b.gender = "male"))
+                      :   GetProperty(b.gender) [node:Person]
+                      :     Argument(b)
+                      StoreQuery[cassandra] in=(a) out=(a)
+                        : Filter((a.gender = "male"))
+                        :   GetProperty(a.gender) [node:Person]
+                        :     Argument(a)
+                        StoreQuery[neo4j] out=(a, b)
+                          : NodeHashJoin[cartesian]
+                          :   Filter((a.id = 14))
+                          :     GetProperty(a.id) [node:Person]
+                          :       EntityScan(a:Person)
+                          :   Filter((b.id = 440))
+                          :     GetProperty(b.id) [node:Person]
+                          :       EntityScan(b:Person)
+
+### RBI1 @kvs
+Coord Projection[a.id, b.id, d]
+  Fetch[neo4j] in=(b) out=(b, b.id)
+    : GetProperty(b.id) [node:Person]
+    :   Argument(b)
+    Fetch[neo4j] in=(a) out=(a, a.id)
+      : GetProperty(a.id) [node:Person]
+      :   Argument(a)
+      Coord Aggregation[keys: a, b | min(len) AS d]
+        Coord Projection[a, b, length(p) AS len]
+          Coord Filter((_vl__r0 = b))
+            Coord ProjectPath(p = [a, _seg__r0, b])
+              Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.gender = "male")))
+                ListFetch[leveldb] _seg__r0.nodes.gender from _seg__r0 [elem:Person]
+                  StoreQuery[neo4j] in=(a) out=(a, _seg__r0, _vl__r0)
+                    : VarLengthExpand((a)-[_r0:KNOWS*1..]-(_vl__r0:Person)) emit _seg__r0
+                    :   Argument(a)
+                    StoreQuery[leveldb] in=(b) out=(b)
+                      : Filter((b.gender = "male"))
+                      :   GetProperty(b.gender) [node:Person]
+                      :     Argument(b)
+                      StoreQuery[leveldb] in=(a) out=(a)
+                        : Filter((a.gender = "male"))
+                        :   GetProperty(a.gender) [node:Person]
+                        :     Argument(a)
+                        StoreQuery[neo4j] out=(a, b)
+                          : NodeHashJoin[cartesian]
+                          :   Filter((a.id = 14))
+                          :     GetProperty(a.id) [node:Person]
+                          :       EntityScan(a:Person)
+                          :   Filter((b.id = 440))
+                          :     GetProperty(b.id) [node:Person]
+                          :       EntityScan(b:Person)
+
+### RC1 @graph
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RC1 @relational
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RC1 @document
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RC1 @columnar
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RC1 @widecolumn
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RC1 @kvs
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((a <> f))
+  :           VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person))
+  :             Filter((a.id = 14))
+  :               GetProperty(a.id) [node:Person]
+  :                 EntityScan(a:Person)
+
+### RD1 @graph
+StoreQuery[neo4j] out=(f.id)
+  : Projection[f.id]
+  :   GetProperty(f.id) [node:Person]
+  :     Distinct
+  :       Projection[f]
+  :         Filter((f.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+  :           GetProperty(f.birthday) [node:Person]
+  :             Filter((a <> f))
+  :               VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) seg[all(n IN nodes WHERE (n.birthday >= 1982-01-01 00:00:00 +0000 UTC))]
+  :                 Filter((a.id = 14))
+  :                   GetProperty(a.id) [node:Person]
+  :                     Filter((a.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+  :                       GetProperty(a.birthday) [node:Person]
+  :                         EntityScan(a:Person)
+
+### RD1 @relational
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[mysql] in=(f) out=(f)
+          : Filter((f.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+          :   GetProperty(f.birthday) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.birthday >= 1982-01-01 00:00:00 +0000 UTC)))
+              ListFetch[mysql] _seg__r0.nodes.birthday from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[mysql] in=(a) out=(a)
+                    : Filter((a.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+                    :   GetProperty(a.birthday) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RD1 @document
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[mongo] in=(f) out=(f)
+          : Filter((f.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+          :   GetProperty(f.birthday) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.birthday >= 1982-01-01 00:00:00 +0000 UTC)))
+              ListFetch[mongo] _seg__r0.nodes.birthday from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[mongo] in=(a) out=(a)
+                    : Filter((a.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+                    :   GetProperty(a.birthday) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RD1 @columnar
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[clickhouse] in=(f) out=(f)
+          : Filter((f.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+          :   GetProperty(f.birthday) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.birthday >= 1982-01-01 00:00:00 +0000 UTC)))
+              ListFetch[clickhouse] _seg__r0.nodes.birthday from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[clickhouse] in=(a) out=(a)
+                    : Filter((a.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+                    :   GetProperty(a.birthday) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RD1 @widecolumn
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[cassandra] in=(f) out=(f)
+          : Filter((f.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+          :   GetProperty(f.birthday) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.birthday >= 1982-01-01 00:00:00 +0000 UTC)))
+              ListFetch[cassandra] _seg__r0.nodes.birthday from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[cassandra] in=(a) out=(a)
+                    : Filter((a.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+                    :   GetProperty(a.birthday) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
+### RD1 @kvs
+Coord Projection[f.id]
+  Fetch[neo4j] in=(f) out=(f, f.id)
+    : GetProperty(f.id) [node:Person]
+    :   Argument(f)
+    Coord Distinct
+      Coord Projection[f]
+        StoreQuery[leveldb] in=(f) out=(f)
+          : Filter((f.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+          :   GetProperty(f.birthday) [node:Person]
+          :     Argument(f)
+          Coord Filter((a <> f))
+            Coord Filter(all(n IN nodes(_seg__r0) WHERE (n.birthday >= 1982-01-01 00:00:00 +0000 UTC)))
+              ListFetch[leveldb] _seg__r0.nodes.birthday from _seg__r0 [elem:Person]
+                StoreQuery[neo4j] in=(a) out=(a, _seg__r0, f)
+                  : VarLengthExpand((a)-[_r0:KNOWS*1..4]-(f:Person)) emit _seg__r0
+                  :   Argument(a)
+                  StoreQuery[leveldb] in=(a) out=(a)
+                    : Filter((a.birthday >= 1982-01-01 00:00:00 +0000 UTC))
+                    :   GetProperty(a.birthday) [node:Person]
+                    :     Argument(a)
+                    StoreQuery[neo4j] out=(a)
+                      : Filter((a.id = 14))
+                      :   GetProperty(a.id) [node:Person]
+                      :     EntityScan(a:Person)
+
 ### TP1 @graph
 StoreQuery[neo4j] out=(author.firstName, author.lastName, replyCount)
   : Limit[20]

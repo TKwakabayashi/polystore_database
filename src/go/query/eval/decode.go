@@ -30,6 +30,15 @@ func Decode(v any, kind stores.ColKind, typ string) any {
 		}
 		return lv
 	}
+	if typ == "bytes" {
+		// raw bytes stay []byte (Normalize would make them a string, and size() would count runes)
+		switch b := v.(type) {
+		case []byte:
+			return b
+		case string:
+			return []byte(b)
+		}
+	}
 	v = Normalize(v)
 	s, ok := v.(string)
 	if typ == "" || !ok {

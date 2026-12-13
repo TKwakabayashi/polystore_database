@@ -1,0 +1,12 @@
+{
+  "name": "sv_rocksdb_interference",
+  "mode": "run",
+  "workloads": ["SVC1"],
+  "placements": ["neo4j", "rocksdb"],
+  "models": ["bulk"],
+  "warmup": 1,
+  "trials": 200,
+  "timeout": "600s",
+  "background": {"workload": "SVP4", "clients": 2},
+  "docker_project": "polystore-surveillance_28d"
+}

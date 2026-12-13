@@ -125,15 +125,21 @@ func (p SegPart) String() string {
 }
 
 // SegPred is a condition every element of a segment must meet: `all(Var IN part WHERE Pred)`. Element
-// properties in Pred are ElemProp{Var, ...}.
+// properties in Pred are ElemProp{Var, ...}. With End a node condition also holds on the segment's end: it holds
+// on every node after From, and Neo4j checks it during the expansion.
 type SegPred struct {
 	Part SegPart
 	Var  string
 	Pred Expr
+	End  bool
 }
 
 func (s SegPred) String() string {
-	return fmt.Sprintf("all(%s IN %s WHERE %s)", s.Var, s.Part, s.Pred)
+	part := s.Part.String()
+	if s.End {
+		part += "+end"
+	}
+	return fmt.Sprintf("all(%s IN %s WHERE %s)", s.Var, part, s.Pred)
 }
 
 // ================================

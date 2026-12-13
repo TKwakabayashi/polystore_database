@@ -8,6 +8,7 @@ import (
 	"polystore_database/src/go/query/exec"
 	"polystore_database/src/go/query/logical"
 	"polystore_database/src/go/query/physical"
+	"polystore_database/src/go/stores"
 )
 
 // Plan returns the planning options from the defaults. An unknown PathPredicates name panics (a source edit error).
@@ -52,5 +53,6 @@ func Exec(model exec.Model) exec.ExecOptions {
 		GraphFetchParallelism: GraphFetchParallelism,
 		KVBatchKeys:           KVBatchKeys,
 		KVFetchParallelism:    KVFetchParallelism,
+		KVIndex:               stores.KVIndex(KVIndex),
 	}
 }

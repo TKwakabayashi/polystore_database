@@ -11,6 +11,6 @@ import (
 const RocksDBAvailable = false
 
 // openRocksDB fails in builds without RocksDB (it needs cgo and librocksdb, so the default build leaves it out).
-func openRocksDB(_ context.Context, _ string) (Store, error) {
+func openRocksDB(_ context.Context, _ string, _ int) (Store, error) {
 	return nil, fmt.Errorf("rocksdb: this binary was built without -tags rocksdb (see stores/conn/rocksdb.go)")
 }

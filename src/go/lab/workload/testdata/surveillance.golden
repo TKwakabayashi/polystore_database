@@ -1,0 +1,1454 @@
+## SVC1 — Control of SVP2: the same trajectory without images
+traits: start=unique key hops=5 fan-out=medium | R0 output: i.id | R5 edge: g.time | R6 aggregate / sort: g.time
+
+### SVC1 @graph
+StoreQuery[neo4j] out=(time, camera, image)
+  : Projection[time, c.id AS camera, i.id AS image]
+  :   GetProperty(i.id) [node:Image]
+  :     GetProperty(c.id) [node:Camera]
+  :       Sort[time ASC]
+  :         Projection[g.time AS time, i, c]
+  :           Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+  :             Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+  :               Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+  :                 Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+  :                   Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+  :                     GetProperty(g.time) [rel:WAS_GENERATED_BY]
+  :                       Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                         Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+  :                           Filter((_n0.code = "P010"))
+  :                             GetProperty(_n0.code) [node:PersonId]
+  :                               Filter((_n0.stakeholder = "S1"))
+  :                                 GetProperty(_n0.stakeholder) [node:PersonId]
+  :                                   EntityScan(_n0:PersonId)
+
+### SVC1 @relational
+StoreQuery[neo4j] out=(time, camera, image)
+  : Projection[time, c.id AS camera, i.id AS image]
+  :   GetProperty(i.id) [node:Image]
+  :     GetProperty(c.id) [node:Camera]
+  :       Sort[time ASC]
+  :         Projection[g.time AS time, i, c]
+  :           Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+  :             Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+  :               Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+  :                 Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+  :                   Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+  :                     GetProperty(g.time) [rel:WAS_GENERATED_BY]
+  :                       Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                         Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+  :                           Filter((_n0.code = "P010"))
+  :                             GetProperty(_n0.code) [node:PersonId]
+  :                               Filter((_n0.stakeholder = "S1"))
+  :                                 GetProperty(_n0.stakeholder) [node:PersonId]
+  :                                   EntityScan(_n0:PersonId)
+
+### SVC1 @document
+StoreQuery[neo4j] out=(time, camera, image)
+  : Projection[time, c.id AS camera, i.id AS image]
+  :   GetProperty(i.id) [node:Image]
+  :     GetProperty(c.id) [node:Camera]
+  :       Sort[time ASC]
+  :         Projection[g.time AS time, i, c]
+  :           Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+  :             Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+  :               Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+  :                 Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+  :                   Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+  :                     GetProperty(g.time) [rel:WAS_GENERATED_BY]
+  :                       Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                         Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+  :                           Filter((_n0.code = "P010"))
+  :                             GetProperty(_n0.code) [node:PersonId]
+  :                               Filter((_n0.stakeholder = "S1"))
+  :                                 GetProperty(_n0.stakeholder) [node:PersonId]
+  :                                   EntityScan(_n0:PersonId)
+
+### SVC1 @columnar
+StoreQuery[neo4j] out=(time, camera, image)
+  : Projection[time, c.id AS camera, i.id AS image]
+  :   GetProperty(i.id) [node:Image]
+  :     GetProperty(c.id) [node:Camera]
+  :       Sort[time ASC]
+  :         Projection[g.time AS time, i, c]
+  :           Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+  :             Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+  :               Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+  :                 Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+  :                   Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+  :                     GetProperty(g.time) [rel:WAS_GENERATED_BY]
+  :                       Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                         Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+  :                           Filter((_n0.code = "P010"))
+  :                             GetProperty(_n0.code) [node:PersonId]
+  :                               Filter((_n0.stakeholder = "S1"))
+  :                                 GetProperty(_n0.stakeholder) [node:PersonId]
+  :                                   EntityScan(_n0:PersonId)
+
+### SVC1 @widecolumn
+StoreQuery[neo4j] out=(time, camera, image)
+  : Projection[time, c.id AS camera, i.id AS image]
+  :   GetProperty(i.id) [node:Image]
+  :     GetProperty(c.id) [node:Camera]
+  :       Sort[time ASC]
+  :         Projection[g.time AS time, i, c]
+  :           Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+  :             Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+  :               Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+  :                 Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+  :                   Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+  :                     GetProperty(g.time) [rel:WAS_GENERATED_BY]
+  :                       Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                         Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+  :                           Filter((_n0.code = "P010"))
+  :                             GetProperty(_n0.code) [node:PersonId]
+  :                               Filter((_n0.stakeholder = "S1"))
+  :                                 GetProperty(_n0.stakeholder) [node:PersonId]
+  :                                   EntityScan(_n0:PersonId)
+
+### SVC1 @kvs
+StoreQuery[neo4j] out=(time, camera, image)
+  : Projection[time, c.id AS camera, i.id AS image]
+  :   GetProperty(i.id) [node:Image]
+  :     GetProperty(c.id) [node:Camera]
+  :       Sort[time ASC]
+  :         Projection[g.time AS time, i, c]
+  :           Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+  :             Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+  :               Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+  :                 Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+  :                   Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+  :                     GetProperty(g.time) [rel:WAS_GENERATED_BY]
+  :                       Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                         Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+  :                           Filter((_n0.code = "P010"))
+  :                             GetProperty(_n0.code) [node:PersonId]
+  :                               Filter((_n0.stakeholder = "S1"))
+  :                                 GetProperty(_n0.stakeholder) [node:PersonId]
+  :                                   EntityScan(_n0:PersonId)
+
+## SVC2 — Control of SVP7: the same contact chains without images
+traits: start=unique key hops=4 fan-out=medium | R5 edge: g1.time, g2.time | R6 aggregate / sort: g1.time, g2.time, p1.code, p2.code
+
+### SVC2 @graph
+StoreQuery[neo4j] out=(hop1, time1, hop2, time2)
+  : Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+  :   Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2]
+  :     GetProperty(p2.code) [node:PersonId]
+  :       GetProperty(p1.code) [node:PersonId]
+  :         RelUniqueFilter[_r2, _r3]
+  :           Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+  :             Filter((g2.time >= g1.time))
+  :               GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+  :                 Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                   Filter((p2.id <> p0.id))
+  :                     Filter((p2.id <> p1.id))
+  :                       GetProperty(p2.id) [node:PersonId]
+  :                         Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+  :                           Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+  :                             RelUniqueFilter[_r0, _r1]
+  :                               Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+  :                                 Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+  :                                   GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+  :                                     Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+  :                                       Filter((p1.id <> p0.id))
+  :                                         GetProperty(p0.id) [node:PersonId]
+  :                                           GetProperty(p1.id) [node:PersonId]
+  :                                             Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+  :                                               Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+  :                                                 Filter((p0.code = "P010"))
+  :                                                   GetProperty(p0.code) [node:PersonId]
+  :                                                     Filter((p0.stakeholder = "S1"))
+  :                                                       GetProperty(p0.stakeholder) [node:PersonId]
+  :                                                         EntityScan(p0:PersonId)
+
+### SVC2 @relational
+StoreQuery[neo4j] out=(hop1, time1, hop2, time2)
+  : Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+  :   Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2]
+  :     GetProperty(p2.code) [node:PersonId]
+  :       GetProperty(p1.code) [node:PersonId]
+  :         RelUniqueFilter[_r2, _r3]
+  :           Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+  :             Filter((g2.time >= g1.time))
+  :               GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+  :                 Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                   Filter((p2.id <> p0.id))
+  :                     Filter((p2.id <> p1.id))
+  :                       GetProperty(p2.id) [node:PersonId]
+  :                         Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+  :                           Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+  :                             RelUniqueFilter[_r0, _r1]
+  :                               Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+  :                                 Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+  :                                   GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+  :                                     Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+  :                                       Filter((p1.id <> p0.id))
+  :                                         GetProperty(p0.id) [node:PersonId]
+  :                                           GetProperty(p1.id) [node:PersonId]
+  :                                             Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+  :                                               Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+  :                                                 Filter((p0.code = "P010"))
+  :                                                   GetProperty(p0.code) [node:PersonId]
+  :                                                     Filter((p0.stakeholder = "S1"))
+  :                                                       GetProperty(p0.stakeholder) [node:PersonId]
+  :                                                         EntityScan(p0:PersonId)
+
+### SVC2 @document
+StoreQuery[neo4j] out=(hop1, time1, hop2, time2)
+  : Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+  :   Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2]
+  :     GetProperty(p2.code) [node:PersonId]
+  :       GetProperty(p1.code) [node:PersonId]
+  :         RelUniqueFilter[_r2, _r3]
+  :           Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+  :             Filter((g2.time >= g1.time))
+  :               GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+  :                 Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                   Filter((p2.id <> p0.id))
+  :                     Filter((p2.id <> p1.id))
+  :                       GetProperty(p2.id) [node:PersonId]
+  :                         Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+  :                           Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+  :                             RelUniqueFilter[_r0, _r1]
+  :                               Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+  :                                 Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+  :                                   GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+  :                                     Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+  :                                       Filter((p1.id <> p0.id))
+  :                                         GetProperty(p0.id) [node:PersonId]
+  :                                           GetProperty(p1.id) [node:PersonId]
+  :                                             Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+  :                                               Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+  :                                                 Filter((p0.code = "P010"))
+  :                                                   GetProperty(p0.code) [node:PersonId]
+  :                                                     Filter((p0.stakeholder = "S1"))
+  :                                                       GetProperty(p0.stakeholder) [node:PersonId]
+  :                                                         EntityScan(p0:PersonId)
+
+### SVC2 @columnar
+StoreQuery[neo4j] out=(hop1, time1, hop2, time2)
+  : Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+  :   Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2]
+  :     GetProperty(p2.code) [node:PersonId]
+  :       GetProperty(p1.code) [node:PersonId]
+  :         RelUniqueFilter[_r2, _r3]
+  :           Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+  :             Filter((g2.time >= g1.time))
+  :               GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+  :                 Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                   Filter((p2.id <> p0.id))
+  :                     Filter((p2.id <> p1.id))
+  :                       GetProperty(p2.id) [node:PersonId]
+  :                         Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+  :                           Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+  :                             RelUniqueFilter[_r0, _r1]
+  :                               Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+  :                                 Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+  :                                   GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+  :                                     Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+  :                                       Filter((p1.id <> p0.id))
+  :                                         GetProperty(p0.id) [node:PersonId]
+  :                                           GetProperty(p1.id) [node:PersonId]
+  :                                             Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+  :                                               Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+  :                                                 Filter((p0.code = "P010"))
+  :                                                   GetProperty(p0.code) [node:PersonId]
+  :                                                     Filter((p0.stakeholder = "S1"))
+  :                                                       GetProperty(p0.stakeholder) [node:PersonId]
+  :                                                         EntityScan(p0:PersonId)
+
+### SVC2 @widecolumn
+StoreQuery[neo4j] out=(hop1, time1, hop2, time2)
+  : Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+  :   Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2]
+  :     GetProperty(p2.code) [node:PersonId]
+  :       GetProperty(p1.code) [node:PersonId]
+  :         RelUniqueFilter[_r2, _r3]
+  :           Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+  :             Filter((g2.time >= g1.time))
+  :               GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+  :                 Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                   Filter((p2.id <> p0.id))
+  :                     Filter((p2.id <> p1.id))
+  :                       GetProperty(p2.id) [node:PersonId]
+  :                         Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+  :                           Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+  :                             RelUniqueFilter[_r0, _r1]
+  :                               Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+  :                                 Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+  :                                   GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+  :                                     Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+  :                                       Filter((p1.id <> p0.id))
+  :                                         GetProperty(p0.id) [node:PersonId]
+  :                                           GetProperty(p1.id) [node:PersonId]
+  :                                             Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+  :                                               Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+  :                                                 Filter((p0.code = "P010"))
+  :                                                   GetProperty(p0.code) [node:PersonId]
+  :                                                     Filter((p0.stakeholder = "S1"))
+  :                                                       GetProperty(p0.stakeholder) [node:PersonId]
+  :                                                         EntityScan(p0:PersonId)
+
+### SVC2 @kvs
+StoreQuery[neo4j] out=(hop1, time1, hop2, time2)
+  : Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+  :   Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2]
+  :     GetProperty(p2.code) [node:PersonId]
+  :       GetProperty(p1.code) [node:PersonId]
+  :         RelUniqueFilter[_r2, _r3]
+  :           Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+  :             Filter((g2.time >= g1.time))
+  :               GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+  :                 Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                   Filter((p2.id <> p0.id))
+  :                     Filter((p2.id <> p1.id))
+  :                       GetProperty(p2.id) [node:PersonId]
+  :                         Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+  :                           Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+  :                             RelUniqueFilter[_r0, _r1]
+  :                               Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+  :                                 Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+  :                                   GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+  :                                     Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+  :                                       Filter((p1.id <> p0.id))
+  :                                         GetProperty(p0.id) [node:PersonId]
+  :                                           GetProperty(p1.id) [node:PersonId]
+  :                                             Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+  :                                               Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+  :                                                 Filter((p0.code = "P010"))
+  :                                                   GetProperty(p0.code) [node:PersonId]
+  :                                                     Filter((p0.stakeholder = "S1"))
+  :                                                       GetProperty(p0.stakeholder) [node:PersonId]
+  :                                                         EntityScan(p0:PersonId)
+
+## SVP1 — Fetching one image by key: the cost of reading one large value outside Neo4j
+traits: start=unique key hops=0 fan-out=low | R1 start: i.id | R7 text: i.data
+
+### SVP1 @graph
+StoreQuery[neo4j] out=(image, data)
+  : Projection[i.id AS image, i.data AS data]
+  :   GetProperty(i.data) [node:Image]
+  :     Filter((i.id = "image_S3_C04_20260117T142000"))
+  :       GetProperty(i.id) [node:Image]
+  :         EntityScan(i:Image)
+
+### SVP1 @relational
+Coord Projection[i.id AS image, i.data AS data]
+  Fetch[mysql] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id)
+      : Filter((i.id = "image_S3_C04_20260117T142000"))
+      :   GetProperty(i.id) [node:Image]
+      :     EntityScan(i:Image)
+
+### SVP1 @document
+Coord Projection[i.id AS image, i.data AS data]
+  Fetch[mongo] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id)
+      : Filter((i.id = "image_S3_C04_20260117T142000"))
+      :   GetProperty(i.id) [node:Image]
+      :     EntityScan(i:Image)
+
+### SVP1 @columnar
+Coord Projection[i.id AS image, i.data AS data]
+  Fetch[clickhouse] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id)
+      : Filter((i.id = "image_S3_C04_20260117T142000"))
+      :   GetProperty(i.id) [node:Image]
+      :     EntityScan(i:Image)
+
+### SVP1 @widecolumn
+Coord Projection[i.id AS image, i.data AS data]
+  Fetch[cassandra] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id)
+      : Filter((i.id = "image_S3_C04_20260117T142000"))
+      :   GetProperty(i.id) [node:Image]
+      :     EntityScan(i:Image)
+
+### SVP1 @kvs
+Coord Projection[i.id AS image, i.data AS data]
+  Fetch[leveldb] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id)
+      : Filter((i.id = "image_S3_C04_20260117T142000"))
+      :   GetProperty(i.id) [node:Image]
+      :     EntityScan(i:Image)
+
+## SVP2 — A person's trajectory with its images: images as an output column of a 5-hop path
+traits: start=unique key hops=5 fan-out=medium | R5 edge: g.time | R6 aggregate / sort: g.time | R7 text: i.data
+
+### SVP2 @graph
+StoreQuery[neo4j] out=(time, camera, image, data)
+  : Projection[time, c.id AS camera, i.id AS image, i.data AS data]
+  :   GetProperty(i.data) [node:Image]
+  :     GetProperty(i.id) [node:Image]
+  :       GetProperty(c.id) [node:Camera]
+  :         Sort[time ASC]
+  :           Projection[g.time AS time, i, c]
+  :             Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+  :               Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+  :                 Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+  :                   Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+  :                     Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+  :                       GetProperty(g.time) [rel:WAS_GENERATED_BY]
+  :                         Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                           Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+  :                             Filter((_n0.code = "P010"))
+  :                               GetProperty(_n0.code) [node:PersonId]
+  :                                 Filter((_n0.stakeholder = "S1"))
+  :                                   GetProperty(_n0.stakeholder) [node:PersonId]
+  :                                     EntityScan(_n0:PersonId)
+
+### SVP2 @relational
+Coord Projection[time, c.id AS camera, i.id AS image, i.data AS data]
+  Fetch[mysql] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(c.id, i, i.id, time)
+      : GetProperty(i.id) [node:Image]
+      :   GetProperty(c.id) [node:Camera]
+      :     Sort[time ASC]
+      :       Projection[g.time AS time, i, c]
+      :         Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :           Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+      :             Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+      :               Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+      :                 Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+      :                   GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :                     Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                       Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+      :                         Filter((_n0.code = "P010"))
+      :                           GetProperty(_n0.code) [node:PersonId]
+      :                             Filter((_n0.stakeholder = "S1"))
+      :                               GetProperty(_n0.stakeholder) [node:PersonId]
+      :                                 EntityScan(_n0:PersonId)
+
+### SVP2 @document
+Coord Projection[time, c.id AS camera, i.id AS image, i.data AS data]
+  Fetch[mongo] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(c.id, i, i.id, time)
+      : GetProperty(i.id) [node:Image]
+      :   GetProperty(c.id) [node:Camera]
+      :     Sort[time ASC]
+      :       Projection[g.time AS time, i, c]
+      :         Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :           Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+      :             Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+      :               Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+      :                 Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+      :                   GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :                     Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                       Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+      :                         Filter((_n0.code = "P010"))
+      :                           GetProperty(_n0.code) [node:PersonId]
+      :                             Filter((_n0.stakeholder = "S1"))
+      :                               GetProperty(_n0.stakeholder) [node:PersonId]
+      :                                 EntityScan(_n0:PersonId)
+
+### SVP2 @columnar
+Coord Projection[time, c.id AS camera, i.id AS image, i.data AS data]
+  Fetch[clickhouse] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(c.id, i, i.id, time)
+      : GetProperty(i.id) [node:Image]
+      :   GetProperty(c.id) [node:Camera]
+      :     Sort[time ASC]
+      :       Projection[g.time AS time, i, c]
+      :         Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :           Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+      :             Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+      :               Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+      :                 Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+      :                   GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :                     Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                       Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+      :                         Filter((_n0.code = "P010"))
+      :                           GetProperty(_n0.code) [node:PersonId]
+      :                             Filter((_n0.stakeholder = "S1"))
+      :                               GetProperty(_n0.stakeholder) [node:PersonId]
+      :                                 EntityScan(_n0:PersonId)
+
+### SVP2 @widecolumn
+Coord Projection[time, c.id AS camera, i.id AS image, i.data AS data]
+  Fetch[cassandra] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(c.id, i, i.id, time)
+      : GetProperty(i.id) [node:Image]
+      :   GetProperty(c.id) [node:Camera]
+      :     Sort[time ASC]
+      :       Projection[g.time AS time, i, c]
+      :         Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :           Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+      :             Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+      :               Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+      :                 Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+      :                   GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :                     Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                       Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+      :                         Filter((_n0.code = "P010"))
+      :                           GetProperty(_n0.code) [node:PersonId]
+      :                             Filter((_n0.stakeholder = "S1"))
+      :                               GetProperty(_n0.stakeholder) [node:PersonId]
+      :                                 EntityScan(_n0:PersonId)
+
+### SVP2 @kvs
+Coord Projection[time, c.id AS camera, i.id AS image, i.data AS data]
+  Fetch[leveldb] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(c.id, i, i.id, time)
+      : GetProperty(i.id) [node:Image]
+      :   GetProperty(c.id) [node:Camera]
+      :     Sort[time ASC]
+      :       Projection[g.time AS time, i, c]
+      :         Expand((_n2)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :           Expand((i)-[_r2:WAS_GENERATED_BY]->(_n2:Capture))
+      :             Expand((ids)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+      :               Filter((g.time < 2026-01-29 00:00:00 +0000 UTC))
+      :                 Filter((g.time >= 2026-01-01 00:00:00 +0000 UTC))
+      :                   GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :                     Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                       Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+      :                         Filter((_n0.code = "P010"))
+      :                           GetProperty(_n0.code) [node:PersonId]
+      :                             Filter((_n0.stakeholder = "S1"))
+      :                               GetProperty(_n0.stakeholder) [node:PersonId]
+      :                                 EntityScan(_n0:PersonId)
+
+## SVP3 — An audit of one identification: its provenance (image, capture, camera, stakeholder, identifier) and image
+traits: start=unique key hops=6 fan-out=low | R0 output: ids.ids, g.time, s.name, r.method | R1 start: ids.id | R7 text: i.data
+
+### SVP3 @graph
+StoreQuery[neo4j] out=(ids, time, camera, stakeholder, method, image, data)
+  : Projection[ids.ids AS ids, g.time AS time, c.id AS camera, s.name AS stakeholder, r.method AS method, i.id AS image, i.data AS data]
+  :   GetProperty(i.data) [node:Image]
+  :     GetProperty(i.id) [node:Image]
+  :       GetProperty(r.method) [node:Identifier]
+  :         GetProperty(s.name) [node:Stakeholder]
+  :           GetProperty(c.id) [node:Camera]
+  :             GetProperty(g.time) [rel:WAS_GENERATED_BY]
+  :               GetProperty(ids.ids) [node:PersonIdSet]
+  :                 Expand((_n1)-[_r4:WAS_ASSOCIATED_WITH]->(r:Identifier))
+  :                   Expand((ids)-[_r3:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                     Expand((c)-[_r2:ACTED_ON_BEHALF_OF]->(s:Stakeholder))
+  :                       Expand((_n0)-[_r1:WAS_ASSOCIATED_WITH]->(c:Camera))
+  :                         Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+  :                           Expand((ids)-[_r0:WAS_DERIVED_FROM]->(i:Image))
+  :                             Filter((ids.id = "person_ids_S3_C04_20260117T142000"))
+  :                               GetProperty(ids.id) [node:PersonIdSet]
+  :                                 EntityScan(ids:PersonIdSet)
+
+### SVP3 @relational
+Coord Projection[ids.ids AS ids, g.time AS time, c.id AS camera, s.name AS stakeholder, r.method AS method, i.id AS image, i.data AS data]
+  Fetch[mysql] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(c.id, g.time, i, i.id, ids.ids, r.method, s.name)
+      : GetProperty(i.id) [node:Image]
+      :   GetProperty(r.method) [node:Identifier]
+      :     GetProperty(s.name) [node:Stakeholder]
+      :       GetProperty(c.id) [node:Camera]
+      :         GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :           GetProperty(ids.ids) [node:PersonIdSet]
+      :             Expand((_n1)-[_r4:WAS_ASSOCIATED_WITH]->(r:Identifier))
+      :               Expand((ids)-[_r3:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                 Expand((c)-[_r2:ACTED_ON_BEHALF_OF]->(s:Stakeholder))
+      :                   Expand((_n0)-[_r1:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :                     Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+      :                       Expand((ids)-[_r0:WAS_DERIVED_FROM]->(i:Image))
+      :                         Filter((ids.id = "person_ids_S3_C04_20260117T142000"))
+      :                           GetProperty(ids.id) [node:PersonIdSet]
+      :                             EntityScan(ids:PersonIdSet)
+
+### SVP3 @document
+Coord Projection[ids.ids AS ids, g.time AS time, c.id AS camera, s.name AS stakeholder, r.method AS method, i.id AS image, i.data AS data]
+  Fetch[mongo] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(c.id, g.time, i, i.id, ids.ids, r.method, s.name)
+      : GetProperty(i.id) [node:Image]
+      :   GetProperty(r.method) [node:Identifier]
+      :     GetProperty(s.name) [node:Stakeholder]
+      :       GetProperty(c.id) [node:Camera]
+      :         GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :           GetProperty(ids.ids) [node:PersonIdSet]
+      :             Expand((_n1)-[_r4:WAS_ASSOCIATED_WITH]->(r:Identifier))
+      :               Expand((ids)-[_r3:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                 Expand((c)-[_r2:ACTED_ON_BEHALF_OF]->(s:Stakeholder))
+      :                   Expand((_n0)-[_r1:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :                     Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+      :                       Expand((ids)-[_r0:WAS_DERIVED_FROM]->(i:Image))
+      :                         Filter((ids.id = "person_ids_S3_C04_20260117T142000"))
+      :                           GetProperty(ids.id) [node:PersonIdSet]
+      :                             EntityScan(ids:PersonIdSet)
+
+### SVP3 @columnar
+Coord Projection[ids.ids AS ids, g.time AS time, c.id AS camera, s.name AS stakeholder, r.method AS method, i.id AS image, i.data AS data]
+  Fetch[clickhouse] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(c.id, g.time, i, i.id, ids.ids, r.method, s.name)
+      : GetProperty(i.id) [node:Image]
+      :   GetProperty(r.method) [node:Identifier]
+      :     GetProperty(s.name) [node:Stakeholder]
+      :       GetProperty(c.id) [node:Camera]
+      :         GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :           GetProperty(ids.ids) [node:PersonIdSet]
+      :             Expand((_n1)-[_r4:WAS_ASSOCIATED_WITH]->(r:Identifier))
+      :               Expand((ids)-[_r3:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                 Expand((c)-[_r2:ACTED_ON_BEHALF_OF]->(s:Stakeholder))
+      :                   Expand((_n0)-[_r1:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :                     Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+      :                       Expand((ids)-[_r0:WAS_DERIVED_FROM]->(i:Image))
+      :                         Filter((ids.id = "person_ids_S3_C04_20260117T142000"))
+      :                           GetProperty(ids.id) [node:PersonIdSet]
+      :                             EntityScan(ids:PersonIdSet)
+
+### SVP3 @widecolumn
+Coord Projection[ids.ids AS ids, g.time AS time, c.id AS camera, s.name AS stakeholder, r.method AS method, i.id AS image, i.data AS data]
+  Fetch[cassandra] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(c.id, g.time, i, i.id, ids.ids, r.method, s.name)
+      : GetProperty(i.id) [node:Image]
+      :   GetProperty(r.method) [node:Identifier]
+      :     GetProperty(s.name) [node:Stakeholder]
+      :       GetProperty(c.id) [node:Camera]
+      :         GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :           GetProperty(ids.ids) [node:PersonIdSet]
+      :             Expand((_n1)-[_r4:WAS_ASSOCIATED_WITH]->(r:Identifier))
+      :               Expand((ids)-[_r3:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                 Expand((c)-[_r2:ACTED_ON_BEHALF_OF]->(s:Stakeholder))
+      :                   Expand((_n0)-[_r1:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :                     Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+      :                       Expand((ids)-[_r0:WAS_DERIVED_FROM]->(i:Image))
+      :                         Filter((ids.id = "person_ids_S3_C04_20260117T142000"))
+      :                           GetProperty(ids.id) [node:PersonIdSet]
+      :                             EntityScan(ids:PersonIdSet)
+
+### SVP3 @kvs
+Coord Projection[ids.ids AS ids, g.time AS time, c.id AS camera, s.name AS stakeholder, r.method AS method, i.id AS image, i.data AS data]
+  Fetch[leveldb] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(c.id, g.time, i, i.id, ids.ids, r.method, s.name)
+      : GetProperty(i.id) [node:Image]
+      :   GetProperty(r.method) [node:Identifier]
+      :     GetProperty(s.name) [node:Stakeholder]
+      :       GetProperty(c.id) [node:Camera]
+      :         GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :           GetProperty(ids.ids) [node:PersonIdSet]
+      :             Expand((_n1)-[_r4:WAS_ASSOCIATED_WITH]->(r:Identifier))
+      :               Expand((ids)-[_r3:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                 Expand((c)-[_r2:ACTED_ON_BEHALF_OF]->(s:Stakeholder))
+      :                   Expand((_n0)-[_r1:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :                     Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+      :                       Expand((ids)-[_r0:WAS_DERIVED_FROM]->(i:Image))
+      :                         Filter((ids.id = "person_ids_S3_C04_20260117T142000"))
+      :                           GetProperty(ids.id) [node:PersonIdSet]
+      :                             EntityScan(ids:PersonIdSet)
+
+## SVP4 — A disclosure request: every image of one person, sorted by key (the most image bytes per path)
+traits: start=unique key hops=2 fan-out=medium | R6 aggregate / sort: i.id | R7 text: i.data
+
+### SVP4 @graph
+StoreQuery[neo4j] out=(image, data)
+  : Projection[image, i.data AS data]
+  :   GetProperty(i.data) [node:Image]
+  :     Sort[image ASC]
+  :       Projection[i.id AS image, i]
+  :         GetProperty(i.id) [node:Image]
+  :           Expand((_n1)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+  :             Expand((_n0)<-[_r0:CONTAINS]-(_n1:PersonIdSet))
+  :               Filter((_n0.code = "P010"))
+  :                 GetProperty(_n0.code) [node:PersonId]
+  :                   Filter((_n0.stakeholder = "S1"))
+  :                     GetProperty(_n0.stakeholder) [node:PersonId]
+  :                       EntityScan(_n0:PersonId)
+
+### SVP4 @relational
+Coord Projection[image, i.data AS data]
+  Fetch[mysql] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, image)
+      : Sort[image ASC]
+      :   Projection[i.id AS image, i]
+      :     GetProperty(i.id) [node:Image]
+      :       Expand((_n1)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+      :         Expand((_n0)<-[_r0:CONTAINS]-(_n1:PersonIdSet))
+      :           Filter((_n0.code = "P010"))
+      :             GetProperty(_n0.code) [node:PersonId]
+      :               Filter((_n0.stakeholder = "S1"))
+      :                 GetProperty(_n0.stakeholder) [node:PersonId]
+      :                   EntityScan(_n0:PersonId)
+
+### SVP4 @document
+Coord Projection[image, i.data AS data]
+  Fetch[mongo] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, image)
+      : Sort[image ASC]
+      :   Projection[i.id AS image, i]
+      :     GetProperty(i.id) [node:Image]
+      :       Expand((_n1)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+      :         Expand((_n0)<-[_r0:CONTAINS]-(_n1:PersonIdSet))
+      :           Filter((_n0.code = "P010"))
+      :             GetProperty(_n0.code) [node:PersonId]
+      :               Filter((_n0.stakeholder = "S1"))
+      :                 GetProperty(_n0.stakeholder) [node:PersonId]
+      :                   EntityScan(_n0:PersonId)
+
+### SVP4 @columnar
+Coord Projection[image, i.data AS data]
+  Fetch[clickhouse] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, image)
+      : Sort[image ASC]
+      :   Projection[i.id AS image, i]
+      :     GetProperty(i.id) [node:Image]
+      :       Expand((_n1)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+      :         Expand((_n0)<-[_r0:CONTAINS]-(_n1:PersonIdSet))
+      :           Filter((_n0.code = "P010"))
+      :             GetProperty(_n0.code) [node:PersonId]
+      :               Filter((_n0.stakeholder = "S1"))
+      :                 GetProperty(_n0.stakeholder) [node:PersonId]
+      :                   EntityScan(_n0:PersonId)
+
+### SVP4 @widecolumn
+Coord Projection[image, i.data AS data]
+  Fetch[cassandra] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, image)
+      : Sort[image ASC]
+      :   Projection[i.id AS image, i]
+      :     GetProperty(i.id) [node:Image]
+      :       Expand((_n1)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+      :         Expand((_n0)<-[_r0:CONTAINS]-(_n1:PersonIdSet))
+      :           Filter((_n0.code = "P010"))
+      :             GetProperty(_n0.code) [node:PersonId]
+      :               Filter((_n0.stakeholder = "S1"))
+      :                 GetProperty(_n0.stakeholder) [node:PersonId]
+      :                   EntityScan(_n0:PersonId)
+
+### SVP4 @kvs
+Coord Projection[image, i.data AS data]
+  Fetch[leveldb] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, image)
+      : Sort[image ASC]
+      :   Projection[i.id AS image, i]
+      :     GetProperty(i.id) [node:Image]
+      :       Expand((_n1)-[_r1:WAS_DERIVED_FROM]->(i:Image))
+      :         Expand((_n0)<-[_r0:CONTAINS]-(_n1:PersonIdSet))
+      :           Filter((_n0.code = "P010"))
+      :             GetProperty(_n0.code) [node:PersonId]
+      :               Filter((_n0.stakeholder = "S1"))
+      :                 GetProperty(_n0.stakeholder) [node:PersonId]
+      :                   EntityScan(_n0:PersonId)
+
+## SVP5 — A camera's footage in a time window: many images from one high-degree vertex
+traits: start=unique key hops=2 fan-out=medium | R5 edge: g.time | R6 aggregate / sort: g.time | R7 text: i.data
+
+### SVP5 @graph
+StoreQuery[neo4j] out=(time, image, data)
+  : Projection[time, i.id AS image, i.data AS data]
+  :   GetProperty(i.data) [node:Image]
+  :     GetProperty(i.id) [node:Image]
+  :       Sort[time ASC]
+  :         Projection[g.time AS time, i]
+  :           Filter((g.time < 2026-01-16 12:00:00 +0000 UTC))
+  :             Filter((g.time >= 2026-01-15 12:00:00 +0000 UTC))
+  :               GetProperty(g.time) [rel:WAS_GENERATED_BY]
+  :                 Expand((_n1)<-[g:WAS_GENERATED_BY]-(i:Image))
+  :                   Expand((_n0)<-[_r0:WAS_ASSOCIATED_WITH]-(_n1:Capture))
+  :                     Filter((_n0.id = "camera_S1_C01"))
+  :                       GetProperty(_n0.id) [node:Camera]
+  :                         EntityScan(_n0:Camera)
+
+### SVP5 @relational
+Coord Projection[time, i.id AS image, i.data AS data]
+  Fetch[mysql] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id, time)
+      : GetProperty(i.id) [node:Image]
+      :   Sort[time ASC]
+      :     Projection[g.time AS time, i]
+      :       Filter((g.time < 2026-01-16 12:00:00 +0000 UTC))
+      :         Filter((g.time >= 2026-01-15 12:00:00 +0000 UTC))
+      :           GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :             Expand((_n1)<-[g:WAS_GENERATED_BY]-(i:Image))
+      :               Expand((_n0)<-[_r0:WAS_ASSOCIATED_WITH]-(_n1:Capture))
+      :                 Filter((_n0.id = "camera_S1_C01"))
+      :                   GetProperty(_n0.id) [node:Camera]
+      :                     EntityScan(_n0:Camera)
+
+### SVP5 @document
+Coord Projection[time, i.id AS image, i.data AS data]
+  Fetch[mongo] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id, time)
+      : GetProperty(i.id) [node:Image]
+      :   Sort[time ASC]
+      :     Projection[g.time AS time, i]
+      :       Filter((g.time < 2026-01-16 12:00:00 +0000 UTC))
+      :         Filter((g.time >= 2026-01-15 12:00:00 +0000 UTC))
+      :           GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :             Expand((_n1)<-[g:WAS_GENERATED_BY]-(i:Image))
+      :               Expand((_n0)<-[_r0:WAS_ASSOCIATED_WITH]-(_n1:Capture))
+      :                 Filter((_n0.id = "camera_S1_C01"))
+      :                   GetProperty(_n0.id) [node:Camera]
+      :                     EntityScan(_n0:Camera)
+
+### SVP5 @columnar
+Coord Projection[time, i.id AS image, i.data AS data]
+  Fetch[clickhouse] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id, time)
+      : GetProperty(i.id) [node:Image]
+      :   Sort[time ASC]
+      :     Projection[g.time AS time, i]
+      :       Filter((g.time < 2026-01-16 12:00:00 +0000 UTC))
+      :         Filter((g.time >= 2026-01-15 12:00:00 +0000 UTC))
+      :           GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :             Expand((_n1)<-[g:WAS_GENERATED_BY]-(i:Image))
+      :               Expand((_n0)<-[_r0:WAS_ASSOCIATED_WITH]-(_n1:Capture))
+      :                 Filter((_n0.id = "camera_S1_C01"))
+      :                   GetProperty(_n0.id) [node:Camera]
+      :                     EntityScan(_n0:Camera)
+
+### SVP5 @widecolumn
+Coord Projection[time, i.id AS image, i.data AS data]
+  Fetch[cassandra] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id, time)
+      : GetProperty(i.id) [node:Image]
+      :   Sort[time ASC]
+      :     Projection[g.time AS time, i]
+      :       Filter((g.time < 2026-01-16 12:00:00 +0000 UTC))
+      :         Filter((g.time >= 2026-01-15 12:00:00 +0000 UTC))
+      :           GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :             Expand((_n1)<-[g:WAS_GENERATED_BY]-(i:Image))
+      :               Expand((_n0)<-[_r0:WAS_ASSOCIATED_WITH]-(_n1:Capture))
+      :                 Filter((_n0.id = "camera_S1_C01"))
+      :                   GetProperty(_n0.id) [node:Camera]
+      :                     EntityScan(_n0:Camera)
+
+### SVP5 @kvs
+Coord Projection[time, i.id AS image, i.data AS data]
+  Fetch[leveldb] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id, time)
+      : GetProperty(i.id) [node:Image]
+      :   Sort[time ASC]
+      :     Projection[g.time AS time, i]
+      :       Filter((g.time < 2026-01-16 12:00:00 +0000 UTC))
+      :         Filter((g.time >= 2026-01-15 12:00:00 +0000 UTC))
+      :           GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :             Expand((_n1)<-[g:WAS_GENERATED_BY]-(i:Image))
+      :               Expand((_n0)<-[_r0:WAS_ASSOCIATED_WITH]-(_n1:Capture))
+      :                 Filter((_n0.id = "camera_S1_C01"))
+      :                   GetProperty(_n0.id) [node:Camera]
+      :                     EntityScan(_n0:Camera)
+
+## SVP6 — After losing a person: the next n images of the camera that saw them last (images after a Top-k)
+traits: start=unique key hops=5 fan-out=medium Top-1 | R0 output: x.ids | R5 edge: g.time, g2.time | R6 aggregate / sort: g.time, g2.time | R7 text: i.data
+
+### SVP6 @graph
+StoreQuery[neo4j] out=(time, image, persons, data)
+  : Projection[time, i.id AS image, x.ids AS persons, i.data AS data]
+  :   GetProperty(i.data) [node:Image]
+  :     GetProperty(x.ids) [node:PersonIdSet]
+  :       GetProperty(i.id) [node:Image]
+  :         Sort[time ASC]
+  :           Projection[time, i, x]
+  :             Expand((i)<-[_r5:WAS_DERIVED_FROM]-(x:PersonIdSet))
+  :               Limit[5]
+  :                 Sort[time ASC]
+  :                   Projection[i, g2.time AS time]
+  :                     Filter((g2.time > last))
+  :                       GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+  :                         Expand((_n4)<-[g2:WAS_GENERATED_BY]-(i:Image))
+  :                           Expand((c)<-[_r4:WAS_ASSOCIATED_WITH]-(_n4:Capture))
+  :                             Expand((_n3)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+  :                               Expand((_n2)-[_r2:WAS_GENERATED_BY]->(_n3:Capture))
+  :                                 Expand((ids)-[_r1:WAS_DERIVED_FROM]->(_n2:Image))
+  :                                   Limit[1]
+  :                                     Sort[last DESC]
+  :                                       Projection[ids, g.time AS last]
+  :                                         Filter((g.time < 2026-01-15 12:00:00 +0000 UTC))
+  :                                           GetProperty(g.time) [rel:WAS_GENERATED_BY]
+  :                                             Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                                               Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+  :                                                 Filter((_n0.code = "P071"))
+  :                                                   GetProperty(_n0.code) [node:PersonId]
+  :                                                     Filter((_n0.stakeholder = "S3"))
+  :                                                       GetProperty(_n0.stakeholder) [node:PersonId]
+  :                                                         EntityScan(_n0:PersonId)
+
+### SVP6 @relational
+Coord Projection[time, i.id AS image, x.ids AS persons, i.data AS data]
+  Fetch[mysql] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id, time, x.ids)
+      : GetProperty(x.ids) [node:PersonIdSet]
+      :   GetProperty(i.id) [node:Image]
+      :     Sort[time ASC]
+      :       Projection[time, i, x]
+      :         Expand((i)<-[_r5:WAS_DERIVED_FROM]-(x:PersonIdSet))
+      :           Limit[5]
+      :             Sort[time ASC]
+      :               Projection[i, g2.time AS time]
+      :                 Filter((g2.time > last))
+      :                   GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+      :                     Expand((_n4)<-[g2:WAS_GENERATED_BY]-(i:Image))
+      :                       Expand((c)<-[_r4:WAS_ASSOCIATED_WITH]-(_n4:Capture))
+      :                         Expand((_n3)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :                           Expand((_n2)-[_r2:WAS_GENERATED_BY]->(_n3:Capture))
+      :                             Expand((ids)-[_r1:WAS_DERIVED_FROM]->(_n2:Image))
+      :                               Limit[1]
+      :                                 Sort[last DESC]
+      :                                   Projection[ids, g.time AS last]
+      :                                     Filter((g.time < 2026-01-15 12:00:00 +0000 UTC))
+      :                                       GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :                                         Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                                           Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+      :                                             Filter((_n0.code = "P071"))
+      :                                               GetProperty(_n0.code) [node:PersonId]
+      :                                                 Filter((_n0.stakeholder = "S3"))
+      :                                                   GetProperty(_n0.stakeholder) [node:PersonId]
+      :                                                     EntityScan(_n0:PersonId)
+
+### SVP6 @document
+Coord Projection[time, i.id AS image, x.ids AS persons, i.data AS data]
+  Fetch[mongo] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id, time, x.ids)
+      : GetProperty(x.ids) [node:PersonIdSet]
+      :   GetProperty(i.id) [node:Image]
+      :     Sort[time ASC]
+      :       Projection[time, i, x]
+      :         Expand((i)<-[_r5:WAS_DERIVED_FROM]-(x:PersonIdSet))
+      :           Limit[5]
+      :             Sort[time ASC]
+      :               Projection[i, g2.time AS time]
+      :                 Filter((g2.time > last))
+      :                   GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+      :                     Expand((_n4)<-[g2:WAS_GENERATED_BY]-(i:Image))
+      :                       Expand((c)<-[_r4:WAS_ASSOCIATED_WITH]-(_n4:Capture))
+      :                         Expand((_n3)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :                           Expand((_n2)-[_r2:WAS_GENERATED_BY]->(_n3:Capture))
+      :                             Expand((ids)-[_r1:WAS_DERIVED_FROM]->(_n2:Image))
+      :                               Limit[1]
+      :                                 Sort[last DESC]
+      :                                   Projection[ids, g.time AS last]
+      :                                     Filter((g.time < 2026-01-15 12:00:00 +0000 UTC))
+      :                                       GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :                                         Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                                           Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+      :                                             Filter((_n0.code = "P071"))
+      :                                               GetProperty(_n0.code) [node:PersonId]
+      :                                                 Filter((_n0.stakeholder = "S3"))
+      :                                                   GetProperty(_n0.stakeholder) [node:PersonId]
+      :                                                     EntityScan(_n0:PersonId)
+
+### SVP6 @columnar
+Coord Projection[time, i.id AS image, x.ids AS persons, i.data AS data]
+  Fetch[clickhouse] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id, time, x.ids)
+      : GetProperty(x.ids) [node:PersonIdSet]
+      :   GetProperty(i.id) [node:Image]
+      :     Sort[time ASC]
+      :       Projection[time, i, x]
+      :         Expand((i)<-[_r5:WAS_DERIVED_FROM]-(x:PersonIdSet))
+      :           Limit[5]
+      :             Sort[time ASC]
+      :               Projection[i, g2.time AS time]
+      :                 Filter((g2.time > last))
+      :                   GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+      :                     Expand((_n4)<-[g2:WAS_GENERATED_BY]-(i:Image))
+      :                       Expand((c)<-[_r4:WAS_ASSOCIATED_WITH]-(_n4:Capture))
+      :                         Expand((_n3)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :                           Expand((_n2)-[_r2:WAS_GENERATED_BY]->(_n3:Capture))
+      :                             Expand((ids)-[_r1:WAS_DERIVED_FROM]->(_n2:Image))
+      :                               Limit[1]
+      :                                 Sort[last DESC]
+      :                                   Projection[ids, g.time AS last]
+      :                                     Filter((g.time < 2026-01-15 12:00:00 +0000 UTC))
+      :                                       GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :                                         Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                                           Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+      :                                             Filter((_n0.code = "P071"))
+      :                                               GetProperty(_n0.code) [node:PersonId]
+      :                                                 Filter((_n0.stakeholder = "S3"))
+      :                                                   GetProperty(_n0.stakeholder) [node:PersonId]
+      :                                                     EntityScan(_n0:PersonId)
+
+### SVP6 @widecolumn
+Coord Projection[time, i.id AS image, x.ids AS persons, i.data AS data]
+  Fetch[cassandra] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id, time, x.ids)
+      : GetProperty(x.ids) [node:PersonIdSet]
+      :   GetProperty(i.id) [node:Image]
+      :     Sort[time ASC]
+      :       Projection[time, i, x]
+      :         Expand((i)<-[_r5:WAS_DERIVED_FROM]-(x:PersonIdSet))
+      :           Limit[5]
+      :             Sort[time ASC]
+      :               Projection[i, g2.time AS time]
+      :                 Filter((g2.time > last))
+      :                   GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+      :                     Expand((_n4)<-[g2:WAS_GENERATED_BY]-(i:Image))
+      :                       Expand((c)<-[_r4:WAS_ASSOCIATED_WITH]-(_n4:Capture))
+      :                         Expand((_n3)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :                           Expand((_n2)-[_r2:WAS_GENERATED_BY]->(_n3:Capture))
+      :                             Expand((ids)-[_r1:WAS_DERIVED_FROM]->(_n2:Image))
+      :                               Limit[1]
+      :                                 Sort[last DESC]
+      :                                   Projection[ids, g.time AS last]
+      :                                     Filter((g.time < 2026-01-15 12:00:00 +0000 UTC))
+      :                                       GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :                                         Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                                           Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+      :                                             Filter((_n0.code = "P071"))
+      :                                               GetProperty(_n0.code) [node:PersonId]
+      :                                                 Filter((_n0.stakeholder = "S3"))
+      :                                                   GetProperty(_n0.stakeholder) [node:PersonId]
+      :                                                     EntityScan(_n0:PersonId)
+
+### SVP6 @kvs
+Coord Projection[time, i.id AS image, x.ids AS persons, i.data AS data]
+  Fetch[leveldb] in=(i) out=(i, i.data)
+    : GetProperty(i.data) [node:Image]
+    :   Argument(i)
+    StoreQuery[neo4j] out=(i, i.id, time, x.ids)
+      : GetProperty(x.ids) [node:PersonIdSet]
+      :   GetProperty(i.id) [node:Image]
+      :     Sort[time ASC]
+      :       Projection[time, i, x]
+      :         Expand((i)<-[_r5:WAS_DERIVED_FROM]-(x:PersonIdSet))
+      :           Limit[5]
+      :             Sort[time ASC]
+      :               Projection[i, g2.time AS time]
+      :                 Filter((g2.time > last))
+      :                   GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+      :                     Expand((_n4)<-[g2:WAS_GENERATED_BY]-(i:Image))
+      :                       Expand((c)<-[_r4:WAS_ASSOCIATED_WITH]-(_n4:Capture))
+      :                         Expand((_n3)-[_r3:WAS_ASSOCIATED_WITH]->(c:Camera))
+      :                           Expand((_n2)-[_r2:WAS_GENERATED_BY]->(_n3:Capture))
+      :                             Expand((ids)-[_r1:WAS_DERIVED_FROM]->(_n2:Image))
+      :                               Limit[1]
+      :                                 Sort[last DESC]
+      :                                   Projection[ids, g.time AS last]
+      :                                     Filter((g.time < 2026-01-15 12:00:00 +0000 UTC))
+      :                                       GetProperty(g.time) [rel:WAS_GENERATED_BY]
+      :                                         Expand((ids)-[g:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+      :                                           Expand((_n0)<-[_r0:CONTAINS]-(ids:PersonIdSet))
+      :                                             Filter((_n0.code = "P071"))
+      :                                               GetProperty(_n0.code) [node:PersonId]
+      :                                                 Filter((_n0.stakeholder = "S3"))
+      :                                                   GetProperty(_n0.stakeholder) [node:PersonId]
+      :                                                     EntityScan(_n0:PersonId)
+
+## SVP7 — Time-respecting 2-step contact chains with both evidence images (images of a fanned-out result)
+traits: start=unique key hops=4 fan-out=medium | R5 edge: g1.time, g2.time | R6 aggregate / sort: g1.time, g2.time, p1.code, p2.code | R7 text: i1.data, i2.data
+
+### SVP7 @graph
+StoreQuery[neo4j] out=(hop1, time1, image1, data1, hop2, time2, image2, data2)
+  : Projection[hop1, time1, i1.id AS image1, i1.data AS data1, hop2, time2, i2.id AS image2, i2.data AS data2]
+  :   GetProperty(i2.data) [node:Image]
+  :     GetProperty(i2.id) [node:Image]
+  :       GetProperty(i1.data) [node:Image]
+  :         GetProperty(i1.id) [node:Image]
+  :           Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+  :             Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2, i2, i1]
+  :               GetProperty(p2.code) [node:PersonId]
+  :                 GetProperty(p1.code) [node:PersonId]
+  :                   Expand((x2)-[_r5:WAS_DERIVED_FROM]->(i2:Image))
+  :                     Expand((x1)-[_r4:WAS_DERIVED_FROM]->(i1:Image))
+  :                       RelUniqueFilter[_r2, _r3]
+  :                         Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+  :                           Filter((g2.time >= g1.time))
+  :                             GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+  :                               Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+  :                                 Filter((p2.id <> p0.id))
+  :                                   Filter((p2.id <> p1.id))
+  :                                     GetProperty(p2.id) [node:PersonId]
+  :                                       Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+  :                                         Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+  :                                           RelUniqueFilter[_r0, _r1]
+  :                                             Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+  :                                               Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+  :                                                 GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+  :                                                   Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+  :                                                     Filter((p1.id <> p0.id))
+  :                                                       GetProperty(p0.id) [node:PersonId]
+  :                                                         GetProperty(p1.id) [node:PersonId]
+  :                                                           Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+  :                                                             Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+  :                                                               Filter((p0.code = "P010"))
+  :                                                                 GetProperty(p0.code) [node:PersonId]
+  :                                                                   Filter((p0.stakeholder = "S1"))
+  :                                                                     GetProperty(p0.stakeholder) [node:PersonId]
+  :                                                                       EntityScan(p0:PersonId)
+
+### SVP7 @relational
+Coord Projection[hop1, time1, i1.id AS image1, i1.data AS data1, hop2, time2, i2.id AS image2, i2.data AS data2]
+  Fetch[mysql] in=(i2) out=(i2, i2.data)
+    : GetProperty(i2.data) [node:Image]
+    :   Argument(i2)
+    Fetch[neo4j] in=(i2) out=(i2, i2.id)
+      : GetProperty(i2.id) [node:Image]
+      :   Argument(i2)
+      Fetch[mysql] in=(i1) out=(i1, i1.data)
+        : GetProperty(i1.data) [node:Image]
+        :   Argument(i1)
+        StoreQuery[neo4j] out=(hop1, hop2, i1, i1.id, i2, time1, time2)
+          : GetProperty(i1.id) [node:Image]
+          :   Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+          :     Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2, i2, i1]
+          :       GetProperty(p2.code) [node:PersonId]
+          :         GetProperty(p1.code) [node:PersonId]
+          :           Expand((x2)-[_r5:WAS_DERIVED_FROM]->(i2:Image))
+          :             Expand((x1)-[_r4:WAS_DERIVED_FROM]->(i1:Image))
+          :               RelUniqueFilter[_r2, _r3]
+          :                 Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+          :                   Filter((g2.time >= g1.time))
+          :                     GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+          :                       Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+          :                         Filter((p2.id <> p0.id))
+          :                           Filter((p2.id <> p1.id))
+          :                             GetProperty(p2.id) [node:PersonId]
+          :                               Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+          :                                 Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+          :                                   RelUniqueFilter[_r0, _r1]
+          :                                     Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+          :                                       Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+          :                                         GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+          :                                           Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+          :                                             Filter((p1.id <> p0.id))
+          :                                               GetProperty(p0.id) [node:PersonId]
+          :                                                 GetProperty(p1.id) [node:PersonId]
+          :                                                   Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+          :                                                     Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+          :                                                       Filter((p0.code = "P010"))
+          :                                                         GetProperty(p0.code) [node:PersonId]
+          :                                                           Filter((p0.stakeholder = "S1"))
+          :                                                             GetProperty(p0.stakeholder) [node:PersonId]
+          :                                                               EntityScan(p0:PersonId)
+
+### SVP7 @document
+Coord Projection[hop1, time1, i1.id AS image1, i1.data AS data1, hop2, time2, i2.id AS image2, i2.data AS data2]
+  Fetch[mongo] in=(i2) out=(i2, i2.data)
+    : GetProperty(i2.data) [node:Image]
+    :   Argument(i2)
+    Fetch[neo4j] in=(i2) out=(i2, i2.id)
+      : GetProperty(i2.id) [node:Image]
+      :   Argument(i2)
+      Fetch[mongo] in=(i1) out=(i1, i1.data)
+        : GetProperty(i1.data) [node:Image]
+        :   Argument(i1)
+        StoreQuery[neo4j] out=(hop1, hop2, i1, i1.id, i2, time1, time2)
+          : GetProperty(i1.id) [node:Image]
+          :   Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+          :     Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2, i2, i1]
+          :       GetProperty(p2.code) [node:PersonId]
+          :         GetProperty(p1.code) [node:PersonId]
+          :           Expand((x2)-[_r5:WAS_DERIVED_FROM]->(i2:Image))
+          :             Expand((x1)-[_r4:WAS_DERIVED_FROM]->(i1:Image))
+          :               RelUniqueFilter[_r2, _r3]
+          :                 Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+          :                   Filter((g2.time >= g1.time))
+          :                     GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+          :                       Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+          :                         Filter((p2.id <> p0.id))
+          :                           Filter((p2.id <> p1.id))
+          :                             GetProperty(p2.id) [node:PersonId]
+          :                               Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+          :                                 Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+          :                                   RelUniqueFilter[_r0, _r1]
+          :                                     Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+          :                                       Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+          :                                         GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+          :                                           Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+          :                                             Filter((p1.id <> p0.id))
+          :                                               GetProperty(p0.id) [node:PersonId]
+          :                                                 GetProperty(p1.id) [node:PersonId]
+          :                                                   Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+          :                                                     Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+          :                                                       Filter((p0.code = "P010"))
+          :                                                         GetProperty(p0.code) [node:PersonId]
+          :                                                           Filter((p0.stakeholder = "S1"))
+          :                                                             GetProperty(p0.stakeholder) [node:PersonId]
+          :                                                               EntityScan(p0:PersonId)
+
+### SVP7 @columnar
+Coord Projection[hop1, time1, i1.id AS image1, i1.data AS data1, hop2, time2, i2.id AS image2, i2.data AS data2]
+  Fetch[clickhouse] in=(i2) out=(i2, i2.data)
+    : GetProperty(i2.data) [node:Image]
+    :   Argument(i2)
+    Fetch[neo4j] in=(i2) out=(i2, i2.id)
+      : GetProperty(i2.id) [node:Image]
+      :   Argument(i2)
+      Fetch[clickhouse] in=(i1) out=(i1, i1.data)
+        : GetProperty(i1.data) [node:Image]
+        :   Argument(i1)
+        StoreQuery[neo4j] out=(hop1, hop2, i1, i1.id, i2, time1, time2)
+          : GetProperty(i1.id) [node:Image]
+          :   Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+          :     Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2, i2, i1]
+          :       GetProperty(p2.code) [node:PersonId]
+          :         GetProperty(p1.code) [node:PersonId]
+          :           Expand((x2)-[_r5:WAS_DERIVED_FROM]->(i2:Image))
+          :             Expand((x1)-[_r4:WAS_DERIVED_FROM]->(i1:Image))
+          :               RelUniqueFilter[_r2, _r3]
+          :                 Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+          :                   Filter((g2.time >= g1.time))
+          :                     GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+          :                       Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+          :                         Filter((p2.id <> p0.id))
+          :                           Filter((p2.id <> p1.id))
+          :                             GetProperty(p2.id) [node:PersonId]
+          :                               Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+          :                                 Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+          :                                   RelUniqueFilter[_r0, _r1]
+          :                                     Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+          :                                       Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+          :                                         GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+          :                                           Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+          :                                             Filter((p1.id <> p0.id))
+          :                                               GetProperty(p0.id) [node:PersonId]
+          :                                                 GetProperty(p1.id) [node:PersonId]
+          :                                                   Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+          :                                                     Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+          :                                                       Filter((p0.code = "P010"))
+          :                                                         GetProperty(p0.code) [node:PersonId]
+          :                                                           Filter((p0.stakeholder = "S1"))
+          :                                                             GetProperty(p0.stakeholder) [node:PersonId]
+          :                                                               EntityScan(p0:PersonId)
+
+### SVP7 @widecolumn
+Coord Projection[hop1, time1, i1.id AS image1, i1.data AS data1, hop2, time2, i2.id AS image2, i2.data AS data2]
+  Fetch[cassandra] in=(i2) out=(i2, i2.data)
+    : GetProperty(i2.data) [node:Image]
+    :   Argument(i2)
+    Fetch[neo4j] in=(i2) out=(i2, i2.id)
+      : GetProperty(i2.id) [node:Image]
+      :   Argument(i2)
+      Fetch[cassandra] in=(i1) out=(i1, i1.data)
+        : GetProperty(i1.data) [node:Image]
+        :   Argument(i1)
+        StoreQuery[neo4j] out=(hop1, hop2, i1, i1.id, i2, time1, time2)
+          : GetProperty(i1.id) [node:Image]
+          :   Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+          :     Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2, i2, i1]
+          :       GetProperty(p2.code) [node:PersonId]
+          :         GetProperty(p1.code) [node:PersonId]
+          :           Expand((x2)-[_r5:WAS_DERIVED_FROM]->(i2:Image))
+          :             Expand((x1)-[_r4:WAS_DERIVED_FROM]->(i1:Image))
+          :               RelUniqueFilter[_r2, _r3]
+          :                 Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+          :                   Filter((g2.time >= g1.time))
+          :                     GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+          :                       Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+          :                         Filter((p2.id <> p0.id))
+          :                           Filter((p2.id <> p1.id))
+          :                             GetProperty(p2.id) [node:PersonId]
+          :                               Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+          :                                 Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+          :                                   RelUniqueFilter[_r0, _r1]
+          :                                     Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+          :                                       Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+          :                                         GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+          :                                           Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+          :                                             Filter((p1.id <> p0.id))
+          :                                               GetProperty(p0.id) [node:PersonId]
+          :                                                 GetProperty(p1.id) [node:PersonId]
+          :                                                   Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+          :                                                     Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+          :                                                       Filter((p0.code = "P010"))
+          :                                                         GetProperty(p0.code) [node:PersonId]
+          :                                                           Filter((p0.stakeholder = "S1"))
+          :                                                             GetProperty(p0.stakeholder) [node:PersonId]
+          :                                                               EntityScan(p0:PersonId)
+
+### SVP7 @kvs
+Coord Projection[hop1, time1, i1.id AS image1, i1.data AS data1, hop2, time2, i2.id AS image2, i2.data AS data2]
+  Fetch[leveldb] in=(i2) out=(i2, i2.data)
+    : GetProperty(i2.data) [node:Image]
+    :   Argument(i2)
+    Fetch[neo4j] in=(i2) out=(i2, i2.id)
+      : GetProperty(i2.id) [node:Image]
+      :   Argument(i2)
+      Fetch[leveldb] in=(i1) out=(i1, i1.data)
+        : GetProperty(i1.data) [node:Image]
+        :   Argument(i1)
+        StoreQuery[neo4j] out=(hop1, hop2, i1, i1.id, i2, time1, time2)
+          : GetProperty(i1.id) [node:Image]
+          :   Sort[time1 ASC, time2 ASC, hop1 ASC, hop2 ASC]
+          :     Projection[p1.code AS hop1, g1.time AS time1, p2.code AS hop2, g2.time AS time2, i2, i1]
+          :       GetProperty(p2.code) [node:PersonId]
+          :         GetProperty(p1.code) [node:PersonId]
+          :           Expand((x2)-[_r5:WAS_DERIVED_FROM]->(i2:Image))
+          :             Expand((x1)-[_r4:WAS_DERIVED_FROM]->(i1:Image))
+          :               RelUniqueFilter[_r2, _r3]
+          :                 Filter((g2.time < 2026-01-16 00:00:00 +0000 UTC))
+          :                   Filter((g2.time >= g1.time))
+          :                     GetProperty(g2.time) [rel:WAS_GENERATED_BY]
+          :                       Expand((x2)-[g2:WAS_GENERATED_BY]->(_n1:PersonIdentification))
+          :                         Filter((p2.id <> p0.id))
+          :                           Filter((p2.id <> p1.id))
+          :                             GetProperty(p2.id) [node:PersonId]
+          :                               Expand((x2)-[_r3:CONTAINS]->(p2:PersonId))
+          :                                 Expand((p1)<-[_r2:CONTAINS]-(x2:PersonIdSet))
+          :                                   RelUniqueFilter[_r0, _r1]
+          :                                     Filter((g1.time < 2026-01-16 00:00:00 +0000 UTC))
+          :                                       Filter((g1.time >= 2026-01-15 00:00:00 +0000 UTC))
+          :                                         GetProperty(g1.time) [rel:WAS_GENERATED_BY]
+          :                                           Expand((x1)-[g1:WAS_GENERATED_BY]->(_n0:PersonIdentification))
+          :                                             Filter((p1.id <> p0.id))
+          :                                               GetProperty(p0.id) [node:PersonId]
+          :                                                 GetProperty(p1.id) [node:PersonId]
+          :                                                   Expand((x1)-[_r1:CONTAINS]->(p1:PersonId))
+          :                                                     Expand((p0)<-[_r0:CONTAINS]-(x1:PersonIdSet))
+          :                                                       Filter((p0.code = "P010"))
+          :                                                         GetProperty(p0.code) [node:PersonId]
+          :                                                           Filter((p0.stakeholder = "S1"))
+          :                                                             GetProperty(p0.stakeholder) [node:PersonId]
+          :                                                               EntityScan(p0:PersonId)
+
+## SVS3 — Images over a size threshold in a time window: a condition computed from every image read
+traits: start=narrowed by edges hops=1 fan-out=high | R2 end: i.data | R5 edge: g.time
+
+### SVS3 @graph
+StoreQuery[neo4j] out=(image, bytes)
+  : Sort[image ASC]
+  :   Projection[i.id AS image, bytes]
+  :     GetProperty(i.id) [node:Image]
+  :       Filter((bytes > 98994))
+  :         Projection[i, size(i.data) AS bytes]
+  :           GetProperty(i.data) [node:Image]
+  :             Filter((g.time < 2026-01-16 00:00:00 +0000 UTC))
+  :               Filter((g.time >= 2026-01-15 00:00:00 +0000 UTC))
+  :                 GetProperty(g.time) [rel:WAS_GENERATED_BY]
+  :                   Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+  :                     EntityScan(i:Image)
+
+### SVS3 @relational
+Coord Sort[image ASC]
+  Coord Projection[i.id AS image, bytes]
+    Fetch[neo4j] in=(i) out=(i, i.id)
+      : GetProperty(i.id) [node:Image]
+      :   Argument(i)
+      Coord Filter((bytes > 98994))
+        Coord Projection[i, size(i.data) AS bytes]
+          Fetch[mysql] in=(i) out=(i, i.data)
+            : GetProperty(i.data) [node:Image]
+            :   Argument(i)
+            StoreQuery[neo4j] out=(i)
+              : Filter((g.time < 2026-01-16 00:00:00 +0000 UTC))
+              :   Filter((g.time >= 2026-01-15 00:00:00 +0000 UTC))
+              :     GetProperty(g.time) [rel:WAS_GENERATED_BY]
+              :       Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+              :         EntityScan(i:Image)
+
+### SVS3 @document
+Coord Sort[image ASC]
+  Coord Projection[i.id AS image, bytes]
+    Fetch[neo4j] in=(i) out=(i, i.id)
+      : GetProperty(i.id) [node:Image]
+      :   Argument(i)
+      Coord Filter((bytes > 98994))
+        Coord Projection[i, size(i.data) AS bytes]
+          Fetch[mongo] in=(i) out=(i, i.data)
+            : GetProperty(i.data) [node:Image]
+            :   Argument(i)
+            StoreQuery[neo4j] out=(i)
+              : Filter((g.time < 2026-01-16 00:00:00 +0000 UTC))
+              :   Filter((g.time >= 2026-01-15 00:00:00 +0000 UTC))
+              :     GetProperty(g.time) [rel:WAS_GENERATED_BY]
+              :       Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+              :         EntityScan(i:Image)
+
+### SVS3 @columnar
+Coord Sort[image ASC]
+  Coord Projection[i.id AS image, bytes]
+    Fetch[neo4j] in=(i) out=(i, i.id)
+      : GetProperty(i.id) [node:Image]
+      :   Argument(i)
+      Coord Filter((bytes > 98994))
+        Coord Projection[i, size(i.data) AS bytes]
+          Fetch[clickhouse] in=(i) out=(i, i.data)
+            : GetProperty(i.data) [node:Image]
+            :   Argument(i)
+            StoreQuery[neo4j] out=(i)
+              : Filter((g.time < 2026-01-16 00:00:00 +0000 UTC))
+              :   Filter((g.time >= 2026-01-15 00:00:00 +0000 UTC))
+              :     GetProperty(g.time) [rel:WAS_GENERATED_BY]
+              :       Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+              :         EntityScan(i:Image)
+
+### SVS3 @widecolumn
+Coord Sort[image ASC]
+  Coord Projection[i.id AS image, bytes]
+    Fetch[neo4j] in=(i) out=(i, i.id)
+      : GetProperty(i.id) [node:Image]
+      :   Argument(i)
+      Coord Filter((bytes > 98994))
+        Coord Projection[i, size(i.data) AS bytes]
+          Fetch[cassandra] in=(i) out=(i, i.data)
+            : GetProperty(i.data) [node:Image]
+            :   Argument(i)
+            StoreQuery[neo4j] out=(i)
+              : Filter((g.time < 2026-01-16 00:00:00 +0000 UTC))
+              :   Filter((g.time >= 2026-01-15 00:00:00 +0000 UTC))
+              :     GetProperty(g.time) [rel:WAS_GENERATED_BY]
+              :       Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+              :         EntityScan(i:Image)
+
+### SVS3 @kvs
+Coord Sort[image ASC]
+  Coord Projection[i.id AS image, bytes]
+    Fetch[neo4j] in=(i) out=(i, i.id)
+      : GetProperty(i.id) [node:Image]
+      :   Argument(i)
+      Coord Filter((bytes > 98994))
+        Coord Projection[i, size(i.data) AS bytes]
+          Fetch[leveldb] in=(i) out=(i, i.data)
+            : GetProperty(i.data) [node:Image]
+            :   Argument(i)
+            StoreQuery[neo4j] out=(i)
+              : Filter((g.time < 2026-01-16 00:00:00 +0000 UTC))
+              :   Filter((g.time >= 2026-01-15 00:00:00 +0000 UTC))
+              :     GetProperty(g.time) [rel:WAS_GENERATED_BY]
+              :       Expand((i)-[g:WAS_GENERATED_BY]->(_n0:Capture))
+              :         EntityScan(i:Image)
+

@@ -173,6 +173,20 @@ func (pl *planner) finalize(n Node, need map[string]bool, all bool) {
 			}
 		}
 		pl.finalize(x.Input, below, all)
+	case *RoundExpand:
+		// Its round query has fixed outputs. The segment is a witness path (output distance) or each path (paths).
+		seg := ir.SegColumn(x.Op.Seg)
+		x.EmitSeg = all || need[seg]
+		below := map[string]bool{x.Op.From: true}
+		if x.IntoCol != "" {
+			below[x.IntoCol] = true
+		}
+		for k := range need {
+			if k != x.Op.To && k != seg {
+				below[k] = true
+			}
+		}
+		pl.finalize(x.Input, below, all)
 	case *StepExpand:
 		// Its hop query has fixed outputs (not finalized). The segment is made only when needed above; otherwise
 		// paths to the same end collapse into weighted rows.
@@ -228,6 +242,8 @@ func innerCols(n Node) []string {
 		case *ListFetch:
 			add(x.Key())
 		case *StepExpand:
+			add(x.Op.To, ir.SegColumn(x.Op.Seg))
+		case *RoundExpand:
 			add(x.Op.To, ir.SegColumn(x.Op.Seg))
 		case *Coord:
 			if pp, ok := x.Op.(*ir.ProjectPath); ok {

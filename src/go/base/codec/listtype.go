@@ -35,6 +35,12 @@ func IsComplexType(typeName string) bool {
 	return strings.EqualFold(typeName, "json")
 }
 
+// HasNoValueIndex reports a type stored without a reverse index (complex values, and raw bytes, which would make
+// index keys as large as the values).
+func HasNoValueIndex(typeName string) bool {
+	return IsComplexType(typeName) || strings.EqualFold(typeName, "bytes")
+}
+
 // toList turns a value into list elements (a slice or array, or a JSON array as string / bytes).
 func toList(val interface{}) ([]interface{}, error) {
 	switch v := val.(type) {

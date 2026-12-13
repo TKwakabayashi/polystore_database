@@ -142,6 +142,22 @@ func lowerAll(t *testing.T, q string, params map[string]string, md *catalog.Mapp
 				}
 			}
 			b.WriteString("[coordinator] " + x.Describe() + "\n")
+		case *physical.RoundExpand:
+			nq, err := exec.CompileStoreQuery(x.Chunk, cat.TypeOf)
+			if err != nil {
+				return err
+			}
+			b.WriteString("(round) " + nq.Render())
+			for _, f := range x.Fetches {
+				qs, err := exec.CompileList(f, cat.TypeOf)
+				if err != nil {
+					return err
+				}
+				for _, nq := range qs {
+					b.WriteString("(round fetch) " + nq.Render())
+				}
+			}
+			b.WriteString("[coordinator] " + x.Describe() + "\n")
 		}
 		return nil
 	}
@@ -388,4 +404,26 @@ func TestNativePathStrategies(t *testing.T) {
 		}
 	}
 	golden(t, "path_strategies.golden", b.String())
+
+	// Expansions run in rounds: the round query (with the conditions on Neo4j values inside) and the fetches.
+	rounds := []struct {
+		name, q string
+		cfg     physical.RoundsConfig
+	}{
+		{"rounds_nodes", "MATCH p=(a:Person {id: $x})-[:KNOWS*]-(c:Person) WHERE a <> c AND all(n IN nodes(p) WHERE n.gender = 'male' AND n.birthday > '1980-01-01') WITH DISTINCT c RETURN c.id", physical.RoundsConfig{K: 3}},
+		{"rounds_rule", "MATCH p=(a:Person {id: $x})-[:KNOWS*1..6]-(c:Person) WHERE a <> c WITH DISTINCT c RETURN c.id",
+			physical.RoundsConfig{K: 2, Rules: []physical.RuleSpec{{Kind: "monotone", Part: "rels", Prop: "creationDate", Strict: true}}}},
+		{"rounds_bidirectional", "MATCH (a:Person {id: $x}), (b:Person {id: 4}) MATCH p=(a)-[:KNOWS*]->(b) WITH DISTINCT a, b RETURN a.id, b.id", physical.RoundsConfig{K: 2, Bidirectional: true}},
+	}
+	b.Reset()
+	for _, c := range rounds {
+		cfg := c.cfg
+		popt.PathPredicates, popt.Rounds = physical.PathRounds, &cfg
+		got, err := lowerAll(t, c.q, map[string]string{"x": "1"}, mixed)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		b.WriteString("### " + c.name + "\n" + c.q + "\n" + got + "\n")
+	}
+	golden(t, "rounds.golden", b.String())
 }

@@ -296,6 +296,56 @@ RETURN other.id AS other.id, other.firstName AS other.firstName
   ORDER BY other.id ASC
   LIMIT 20
 
+### RA1
+MATCH p = (a:Person {id: 14})-[_r0:KNOWS*1..4]-(f:Person)
+  WHERE ((a <> f) AND all(n IN nodes(p) WHERE (n.gender = "male")))
+WITH DISTINCT f AS f
+RETURN f.id AS f.id
+
+### RA1L
+MATCH p = (a:Person {id: 14})-[_r0:KNOWS*]-(f:Person)
+  WHERE ((a <> f) AND all(n IN nodes(p) WHERE (n.gender = "male")))
+WITH DISTINCT f AS f
+RETURN f.id AS f.id
+
+### RB1
+MATCH p = (a:Person {id: 14})-[_r0:KNOWS*1..4]-(f:Person)
+  WHERE (a <> f)
+WITH DISTINCT f AS f
+RETURN f.id AS f.id
+
+### RB1L
+MATCH p = (a:Person {id: 14})-[_r0:KNOWS*]-(f:Person)
+  WHERE (a <> f)
+WITH DISTINCT f AS f
+RETURN f.id AS f.id
+
+### RB2
+MATCH p = (a:Person {id: 14})-[_r0:KNOWS*1..4]-(f:Person)
+  WHERE (a <> f)
+WITH DISTINCT f AS f
+RETURN f.id AS f.id
+
+### RBI1
+MATCH (a:Person {id: 14}), (b:Person {id: 440})
+MATCH p = (a)-[_r0:KNOWS*]-(b)
+  WHERE all(n IN nodes(p) WHERE (n.gender = "male"))
+WITH a AS a, b AS b, length(p) AS len
+WITH a AS a, b AS b, min(len) AS d
+RETURN a.id AS a.id, b.id AS b.id, d AS d
+
+### RC1
+MATCH p = (a:Person {id: 14})-[_r0:KNOWS*1..4]-(f:Person)
+  WHERE (a <> f)
+WITH DISTINCT f AS f
+RETURN f.id AS f.id
+
+### RD1
+MATCH p = (a:Person {id: 14})-[_r0:KNOWS*1..4]-(f:Person)
+  WHERE ((a <> f) AND all(n IN nodes(p) WHERE (n.birthday >= "1982-01-01")))
+WITH DISTINCT f AS f
+RETURN f.id AS f.id
+
 ### TP1
 MATCH (p:Person {id: 15393162799448})<-[_r0:HAS_CREATOR]-(m:Message)<-[_r1:REPLY_OF]-(comment:Comment)-[_r2:HAS_CREATOR]->(author:Person)
 RETURN author.firstName AS author.firstName, author.lastName AS author.lastName, count(comment) AS replyCount

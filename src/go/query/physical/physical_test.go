@@ -278,9 +278,49 @@ func TestPhysicalPathStrategies(t *testing.T) {
 	golden(t, "path_strategies.golden", b.String())
 }
 
-// Path strategies are named post / prefilter / stepwise.
+// roundsCases are queries that run in rounds (PathRounds) with a configuration each.
+var roundsCases = []struct {
+	name, q string
+	cfg     physical.RoundsConfig
+}{
+	{"ends_nodes", "MATCH p=(a:Person {id: $x})-[:KNOWS*]-(c:Person) WHERE a <> c AND all(n IN nodes(p) WHERE n.gender = 'male' AND n.firstName <> 'Dee') WITH DISTINCT c RETURN c.id", physical.RoundsConfig{K: 2}},
+	{"ends_rels_rule", "MATCH p=(a:Person {id: $x})-[:KNOWS*1..6]-(c:Person) WHERE a <> c AND all(r IN relationships(p) WHERE r.creationDate > '2012-01-01T00:00:00Z') WITH DISTINCT c RETURN c.id",
+		physical.RoundsConfig{K: 3, Rules: []physical.RuleSpec{{Kind: "monotone", Part: "rels", Prop: "creationDate", Strict: true}, {Kind: "budget", Prop: "id", Max: 100}}}},
+	{"distance", "MATCH p=(a:Person {id: $x})-[:KNOWS*]-(c:Person) WHERE a <> c WITH c, length(p) AS len WITH c, min(len) AS d RETURN c.id, d", physical.RoundsConfig{K: 2, Output: "distance"}},
+	{"into_bidirectional", "MATCH (a:Person {id: $x}), (b:Person {id: 4}) MATCH p=(a)-[:KNOWS*]-(b) WHERE all(n IN nodes(p) WHERE n.gender = 'male') WITH a, b, length(p) AS len WITH a, b, min(len) AS d RETURN a.id, b.id, d",
+		physical.RoundsConfig{K: 2, Output: "distance", Bidirectional: true, Frontier: []physical.FrontierSpec{{Kind: "adaptive_k", MinK: 1, MaxK: 4, Threshold: 100}}}},
+	{"paths", "MATCH p=(a:Person {id: $x})-[:KNOWS*1..4]-(c:Person) WHERE all(n IN nodes(p) WHERE n.lastName <> 'Lee') RETURN c.id, length(p) AS len",
+		physical.RoundsConfig{K: 2, Output: "paths", Rules: []physical.RuleSpec{{Kind: "simple"}}, Frontier: []physical.FrontierSpec{{Kind: "top_n", N: 10, Prop: "birthday"}, {Kind: "limit", N: 50}}}},
+}
+
+// Plans of expansions run in rounds (RoundExpand), pinned.
+func TestPhysicalRounds(t *testing.T) {
+	mixed := clone(t, baseMapping(t))
+	person := mixed.Entities["Person"].Properties
+	person["firstName"].Databases = []string{"relational"}
+	person["gender"].Databases = []string{"document"}
+	mixed.Relationships["KNOWS"].Properties["creationDate"].Databases = []string{"relational"}
+	prev := popt
+	defer func() { popt = prev }()
+	var b strings.Builder
+	for _, c := range roundsCases {
+		cfg := c.cfg
+		popt.PathPredicates, popt.Rounds = physical.PathRounds, &cfg
+		got, err := plan(t, c.q, map[string]string{"x": "1"}, mixed)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if !strings.Contains(got, "RoundExpand") {
+			t.Errorf("%s: no RoundExpand\n%s", c.name, got)
+		}
+		b.WriteString("### " + c.name + "\n" + c.q + "\n" + got + "\n")
+	}
+	golden(t, "rounds.golden", b.String())
+}
+
+// Path strategies are named post / prefilter / stepwise / rounds.
 func TestParsePathStrategy(t *testing.T) {
-	for _, s := range []physical.PathStrategy{physical.PathPost, physical.PathPrefilter, physical.PathStepwise} {
+	for _, s := range []physical.PathStrategy{physical.PathPost, physical.PathPrefilter, physical.PathStepwise, physical.PathRounds} {
 		got, err := physical.ParsePathStrategy(s.String())
 		if err != nil || got != s {
 			t.Errorf("%s: got %v, %v", s, got, err)

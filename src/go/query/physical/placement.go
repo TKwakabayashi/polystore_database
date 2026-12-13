@@ -253,10 +253,44 @@ func (o Options) canShip(k kind.Kind, mode ir.ShipMode) bool {
 	return o.ShipStores[k]
 }
 
+// agreedType is the type of prop when every entity (or relationship type) that has it gives the same type.
+func (c *Placement) agreedType(obj ir.ObjKind, prop string) string {
+	t := ""
+	agree := func(p *catalog.PropertyMapping, ok bool) bool {
+		if !ok || p.Type == "" {
+			return true
+		}
+		if t == "" {
+			t = p.Type
+		}
+		return p.Type == t
+	}
+	if obj == ir.RelObj {
+		for _, r := range c.md.Relationships {
+			p, ok := r.Properties[prop]
+			if !agree(p, ok) {
+				return ""
+			}
+		}
+		return t
+	}
+	for _, e := range c.md.Entities {
+		p, ok := e.Properties[prop]
+		if !agree(p, ok) {
+			return ""
+		}
+	}
+	return t
+}
+
 // TypeOf returns a property's type name (the mapping's type; "" if unknown), used to type literals in native queries.
+// Without labels it is the type every entity (or relationship type) with the property agrees on.
 func (c *Placement) TypeOf(obj ir.ObjKind, labels []string, prop string) string {
 	if c.md == nil {
 		return ""
+	}
+	if len(labels) == 0 {
+		return c.agreedType(obj, prop)
 	}
 	if obj == ir.NodeObj {
 		labels = c.Entities(labels)

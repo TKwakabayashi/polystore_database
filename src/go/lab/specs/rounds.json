@@ -1,0 +1,19 @@
+{
+  "name": "rounds",
+  "mode": "run",
+  "workloads": ["RA1", "RB1", "RB2", "RC1", "RD1", "RBI1"],
+  "placements": ["neo4j", "kvs"],
+  "models": ["bulk"],
+  "tunings": [
+    {"label": "post", "path_preds": "post"},
+    {"label": "k1", "path_preds": "rounds", "rounds": {"k": 1}},
+    {"label": "k2", "path_preds": "rounds"},
+    {"label": "k3", "path_preds": "rounds", "rounds": {"k": 3}},
+    {"label": "adaptive", "path_preds": "rounds", "rounds": {"frontier": [{"kind": "adaptive_k", "min_k": 1, "max_k": 4, "threshold": 200}]}}
+  ],
+  "warmup": 1,
+  "trials": 3,
+  "timeout": "300s",
+  "verify": true,
+  "oracle_rows": true
+}

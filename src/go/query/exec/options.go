@@ -1,6 +1,6 @@
 package exec
 
-import ()
+import "polystore_database/src/go/stores"
 
 // Model is an iteration model: how rows flow through the same physical plan.
 type Model string
@@ -31,6 +31,9 @@ type ExecOptions struct {
 	KVBatchKeys int
 	// KVFetchParallelism is the number of batches a key-value store reads at once inside one query.
 	KVFetchParallelism int
+	// KVIndex is how a key-value store uses its reverse index for an indexable scan condition (seek / scan /
+	// off; "" = seek).
+	KVIndex stores.KVIndex
 	// Breakdown splits store calls into first row / receive / decode (L3; StepMetric).
 	Breakdown bool
 	// StoreProfile asks the stores for their own report on every query (L4). It makes the stores do extra
