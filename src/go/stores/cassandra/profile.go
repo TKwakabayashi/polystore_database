@@ -3,6 +3,7 @@ package cassandra
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -65,7 +66,38 @@ func (DB) Profile(ctx context.Context, reg *conn.Registry, q *stores.Query, in [
 	}
 	_ = it.Close()
 	p.Raw = map[string]any{"duration_us": micros, "events": events}
+	p.Phases, p.PhaseTime = traceFold(events), result.PhaseSelf
 	return p, nil
+}
+
+// digits are the numbers in trace activities, folded so that events of a kind group together.
+var digits = regexp.MustCompile(`[0-9]+`)
+
+// traceFold groups trace events by activity (numbers replaced by #). An event's time is the time on its
+// thread since the thread's previous event, so a phase is the work that ended with that kind of event,
+// summed over threads and partitions; Rows counts the events.
+func traceFold(events []map[string]any) []result.Phase {
+	last := map[string]int{}
+	idx := map[string]int{}
+	var ps []result.Phase
+	for _, e := range events {
+		act, _ := e["activity"].(string)
+		th, _ := e["thread"].(string)
+		el, _ := e["source_elapsed"].(int)
+		key := digits.ReplaceAllString(act, "#")
+		i, ok := idx[key]
+		if !ok {
+			i = len(ps)
+			idx[key] = i
+			ps = append(ps, result.Phase{Name: key})
+		}
+		if prev, ok := last[th]; ok && el >= prev {
+			ps[i].Time += time.Duration(el-prev) * time.Microsecond
+		}
+		last[th] = el
+		ps[i].Rows++
+	}
+	return ps
 }
 
 // CacheCounters reads the hits and requests of Cassandra's caches from system_views.caches (server-wide;

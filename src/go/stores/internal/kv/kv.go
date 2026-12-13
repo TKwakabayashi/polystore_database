@@ -10,6 +10,7 @@ import (
 	"polystore_database/src/go/stores/internal/lower"
 	"slices"
 	"strings"
+	"time"
 
 	"polystore_database/src/go/base/codec"
 	"polystore_database/src/go/base/id"
@@ -191,9 +192,15 @@ func streamKVS(ctx context.Context, reg *conn.Registry, q *stores.Query, in []st
 	k := q.KVPlan()
 	var ids []id.UUID
 	if k.Scan {
+		st := statsFrom(ctx)
+		t := now(st)
 		var err error
 		if ids, err = scanKVS(ctx, kv, k, stores.KVFetchFrom(ctx).Index); err != nil {
 			return err
+		}
+		if st != nil {
+			since(&st.scanNs, t)
+			st.scanIDs.Add(int64(len(ids)))
 		}
 	} else {
 		for _, key := range in {
@@ -215,6 +222,10 @@ func fetchKVS(ctx context.Context, kv conn.KV, q *stores.Query, k *stores.KVSQue
 		batches = append(batches, ids[i:min(i+size, len(ids))])
 	}
 	par := max(f.Parallelism, 1)
+	if st := statsFrom(ctx); st != nil {
+		st.batches.Add(int64(len(batches)))
+		defer since(&st.fetchNs, time.Now())
+	}
 	for w := 0; w < len(batches); w += par {
 		win := batches[w:min(w+par, len(batches))]
 		rows := make([][][]any, len(win))
@@ -273,6 +284,8 @@ func fetchBatch(ctx context.Context, kv conn.KV, q *stores.Query, k *stores.KVSQ
 	}
 	var raws [][]byte
 	var found []bool
+	st := statsFrom(ctx)
+	t := now(st)
 	if multi {
 		sorted := slices.IsSortedFunc(keys, bytes.Compare)
 		var err error
@@ -289,9 +302,23 @@ func fetchBatch(ctx context.Context, kv conn.KV, q *stores.Query, k *stores.KVSQ
 			raws[i], found[i] = v, ok
 		}
 	}
+	if st != nil {
+		since(&st.getNs, t)
+		st.getKeys.Add(int64(len(keys)))
+		var n, b int64
+		for i, ok := range found {
+			if ok {
+				n++
+				b += int64(len(raws[i]))
+			}
+		}
+		st.found.Add(n)
+		st.valueBytes.Add(b)
+	}
 	var out [][]any
 	for j, u := range ids {
 		r := eval.Row{k.Alias: u}
+		t := now(st)
 		for pi, p := range k.Props {
 			raw, ok := raws[j*np+slot[pi]], found[j*np+slot[pi]]
 			if !ok {
@@ -308,6 +335,10 @@ func fetchBatch(ctx context.Context, kv conn.KV, q *stores.Query, k *stores.KVSQ
 			}
 			r[k.Alias+"."+p] = eval.Decode(v, stores.KindValue, k.Types[p])
 		}
+		if st != nil {
+			since(&st.decodeNs, t)
+			t = time.Now()
+		}
 		keep := true
 		for _, f := range k.Filters {
 			v, err := eval.Eval(f, r)
@@ -317,6 +348,13 @@ func fetchBatch(ctx context.Context, kv conn.KV, q *stores.Query, k *stores.KVSQ
 			if !eval.Truthy(v) {
 				keep = false
 				break
+			}
+		}
+		if st != nil && len(k.Filters) > 0 {
+			since(&st.filterNs, t)
+			st.filterIn.Add(1)
+			if keep {
+				st.filterOut.Add(1)
 			}
 		}
 		if !keep {
@@ -363,6 +401,9 @@ func scanKVS(ctx context.Context, kv conn.KV, k *stores.KVSQuery, mode stores.KV
 	}
 	seen := map[id.UUID]bool{}
 	n := 0
+	if st := statsFrom(ctx); st != nil {
+		defer func() { st.scanKeys.Add(int64(n)) }()
+	}
 	err := kv.Scan(start, limit, func(key, _ []byte) error {
 		if n++; n%4096 == 0 && ctx.Err() != nil {
 			return ctx.Err()

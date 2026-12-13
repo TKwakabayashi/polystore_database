@@ -1203,6 +1203,28 @@ func TestStepMetrics(t *testing.T) {
 	}
 }
 
+// StoreWall counts the time at least one store call of an operator is open: overlapping calls once.
+func TestStoreWall(t *testing.T) {
+	e := New(context.Background(), &echoBackend{}, nil, tExec(ModelBulk))
+	owner := &physical.StoreQuery{StoreQuery: ir.StoreQuery{Store: kind.MySQL}}
+	e.reset(owner)
+	closeA := e.callOpen(owner)
+	closeB := e.callOpen(owner) // overlaps A
+	time.Sleep(20 * time.Millisecond)
+	closeA()
+	time.Sleep(20 * time.Millisecond)
+	closeB()
+	time.Sleep(20 * time.Millisecond) // nothing open
+	closeC := e.callOpen(owner)
+	time.Sleep(20 * time.Millisecond)
+	closeC()
+	e.record(owner, 0, 0, nil)
+	w := e.Steps()[0].StoreWall
+	if w < 60*time.Millisecond || w >= 80*time.Millisecond {
+		t.Errorf("StoreWall = %v, want about 60ms (overlap once, idle time out)", w)
+	}
+}
+
 // Test knobs. Tests toggle them (and restore them) to compare plans; they start at the values
 // the goldens are pinned to.
 var (

@@ -274,6 +274,9 @@ func (e *Executor) stream(ctx context.Context, owner physical.Node, q *stores.Qu
 		return fn(vals)
 	}
 	if r, ok := e.be.(Reporter); ok && (e.opt.Breakdown || e.opt.StoreProfile) {
+		if owner != nil {
+			defer e.callOpen(owner)()
+		}
 		rep, err := r.StreamReport(ctx, q, keys, each, e.opt.StoreProfile)
 		e.report(owner, rep)
 		return err

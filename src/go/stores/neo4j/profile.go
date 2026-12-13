@@ -52,8 +52,9 @@ func (DB) Profile(ctx context.Context, reg *conn.Registry, q *stores.Query, in [
 	var ops planSums
 	if plan := sum.Profile(); plan != nil {
 		p.Rows = plan.Records()
-		p.Raw = profileTree(plan, &ops)
+		p.Raw = profileTree(plan, &ops, 0)
 		p.DBHits = ops.dbHits
+		p.Phases, p.PhaseTime = ops.phases, result.PhaseSelf
 	}
 	hits, faults, cpu, err := transactionPages(ctx, d, probe)
 	if err != nil {
@@ -91,20 +92,26 @@ func transactionPages(ctx context.Context, d neo4j.DriverWithContext, probe stri
 	return hits, faults, cpu, nil
 }
 
-// planSums are the profiled plan's totals.
-type planSums struct{ dbHits, pageHits, pageMisses int64 }
+// planSums are the profiled plan's totals and its operators as phases (time is the operator's own, in
+// nanoseconds as Neo4j reports it; 0 when the runtime does not time operators).
+type planSums struct {
+	dbHits, pageHits, pageMisses int64
+	phases                       []result.Phase
+}
 
 // profileTree turns a profiled plan into maps (for JSON) and sums its numbers into s (each operator reports its own).
-func profileTree(n neo4j.ProfiledPlan, s *planSums) map[string]any {
+func profileTree(n neo4j.ProfiledPlan, s *planSums, depth int) map[string]any {
+	s.phases = append(s.phases, result.Phase{Name: n.Operator(), Depth: depth, Time: time.Duration(n.Time()),
+		Rows: n.Records(), Hits: n.DbHits()})
 	s.dbHits += n.DbHits()
 	s.pageHits += n.PageCacheHits()
 	s.pageMisses += n.PageCacheMisses()
 	m := map[string]any{"operator": n.Operator(), "rows": n.Records(), "db_hits": n.DbHits(),
-		"page_cache_hits": n.PageCacheHits(), "page_cache_misses": n.PageCacheMisses(),
+		"page_cache_hits": n.PageCacheHits(), "page_cache_misses": n.PageCacheMisses(), "time": n.Time(),
 		"identifiers": n.Identifiers(), "arguments": n.Arguments()}
 	var kids []any
 	for _, c := range n.Children() {
-		kids = append(kids, profileTree(c, s))
+		kids = append(kids, profileTree(c, s, depth+1))
 	}
 	if len(kids) > 0 {
 		m["children"] = kids
