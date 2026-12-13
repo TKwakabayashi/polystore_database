@@ -154,8 +154,8 @@ func (e *Executor) roundExpand(x *physical.RoundExpand, in []Row) ([]Row, error)
 
 // ---- values and conditions ----
 
-// fetch reads the values of the elements not read yet.
-func (rx *roundRun) fetch(part ir.SegPart, us []id.UUID, fetched map[string]int) error {
+// fetch reads the values of the elements not read yet, counting them and their time in rm (when not nil).
+func (rx *roundRun) fetch(part ir.SegPart, us []id.UUID, rm *result.RoundMetric) error {
 	var fs []*physical.ListFetch
 	for _, f := range rx.x.Fetches {
 		if f.Part == part {
@@ -186,12 +186,16 @@ func (rx *roundRun) fetch(part ir.SegPart, us []id.UUID, fetched map[string]int)
 		keys[i] = Key{u}
 	}
 	for _, f := range fs {
+		start := time.Now()
 		vs, err := rx.e.fetchValues(rx.x, f, keys)
 		if err != nil {
 			return err
 		}
-		if fetched != nil {
-			fetched[f.Store.String()] += len(vs)
+		if rm != nil {
+			d, st := time.Since(start), f.Store.String()
+			rm.Fetched[st] += len(vs)
+			rm.Fetch += d
+			rm.FetchBy[st] += d
 		}
 		for u, v := range vs {
 			if r, ok := got[u]; ok && v != nil {
@@ -466,10 +470,12 @@ func (rx *roundRun) expand(k int, back bool, frontier []*rpath, excl []id.UUID, 
 	for i, u := range nodes {
 		keys[i] = Key{u}
 	}
+	start := time.Now()
 	tuples, err := rx.e.run(rx.x, nq, keys)
 	if err != nil {
 		return nil, err
 	}
+	rm.Graph += time.Since(start)
 	// Read the tuples by position (a Row per path would cost a map each) and collect the distinct elements.
 	pos := map[string]int{}
 	for i, c := range nq.Columns {
@@ -516,11 +522,11 @@ func (rx *roundRun) expand(k int, back bool, frontier []*rpath, excl []id.UUID, 
 		}
 	}
 	rm.Paths = len(tuples)
-	rm.Fetched = map[string]int{}
-	if err := rx.fetch(ir.SegNodes, ns, rm.Fetched); err != nil {
+	rm.Fetched, rm.FetchBy = map[string]int{}, map[string]time.Duration{}
+	if err := rx.fetch(ir.SegNodes, ns, rm); err != nil {
 		return nil, err
 	}
-	if err := rx.fetch(ir.SegRels, rs, rm.Fetched); err != nil {
+	if err := rx.fetch(ir.SegRels, rs, rm); err != nil {
 		return nil, err
 	}
 	return byFrom, nil

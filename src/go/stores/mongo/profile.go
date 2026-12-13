@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -43,6 +44,7 @@ func (DB) Profile(ctx context.Context, reg *conn.Registry, q *stores.Query, in [
 			out.DBHits = num(st["totalDocsExamined"]) + num(st["totalKeysExamined"])
 			out.Time = time.Duration(num(st["executionTimeMillis"])) * time.Millisecond
 		}
+		out.Phases, out.PhaseTime = explainPhases(doc), result.PhaseInclusive
 	}
 	return out, nil
 }
@@ -103,4 +105,48 @@ func (DB) CacheCounters(ctx context.Context, reg *conn.Registry) (map[string]int
 func (DB) CacheSummary(d map[string]int64) (hits, misses, readBytes int64) {
 	misses = d["pages read into cache"]
 	return d["pages requested from the cache"] - misses, misses, d["bytes read into cache"]
+}
+
+// explainPhases turns an explain into phases: the stages of the query that reads the collection (inputs
+// included, milliseconds as estimated by MongoDB), then the pipeline stages that run after it.
+func explainPhases(doc map[string]any) []result.Phase {
+	var ps []result.Phase
+	var walk func(n map[string]any, depth int)
+	walk = func(n map[string]any, depth int) {
+		name, _ := n["stage"].(string)
+		ps = append(ps, result.Phase{Name: name, Depth: depth, Rows: num(n["nReturned"]),
+			Time: time.Duration(num(n["executionTimeMillisEstimate"])) * time.Millisecond,
+			Hits: num(n["docsExamined"]) + num(n["keysExamined"])})
+		for _, k := range []string{"inputStage", "outerStage", "innerStage"} {
+			if c, ok := n[k].(map[string]any); ok {
+				walk(c, depth+1)
+			}
+		}
+		if cs, ok := n["inputStages"].([]any); ok {
+			for _, c := range cs {
+				if m, ok := c.(map[string]any); ok {
+					walk(m, depth+1)
+				}
+			}
+		}
+	}
+	if st := findStats(doc); st != nil {
+		if root, ok := st["executionStages"].(map[string]any); ok {
+			walk(root, 0)
+		}
+	}
+	stages, _ := doc["stages"].([]any)
+	for _, sv := range stages {
+		m, ok := sv.(map[string]any)
+		if !ok {
+			continue
+		}
+		for k := range m {
+			if strings.HasPrefix(k, "$") && k != "$cursor" {
+				ps = append(ps, result.Phase{Name: k, Rows: num(m["nReturned"]),
+					Time: time.Duration(num(m["executionTimeMillisEstimate"])) * time.Millisecond})
+			}
+		}
+	}
+	return ps
 }

@@ -1,0 +1,16 @@
+{
+  "name": "breakdown_ldbc",
+  "mode": "profile",
+  "workloads": ["RA1", "RB1", "RB2", "RC1"],
+  "placements": ["neo4j", "mysql", "mongo", "clickhouse", "cassandra", "rocksdb"],
+  "models": ["bulk"],
+  "tunings": [
+    {"label": "k1", "path_preds": "rounds", "rounds": {"k": 1}}
+  ],
+  "warmup": 1,
+  "trials": 3,
+  "timeout": "180s",
+  "verify": true,
+  "store_profile": true,
+  "store_profile_serial_kv": true
+}

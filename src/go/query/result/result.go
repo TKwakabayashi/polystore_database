@@ -16,8 +16,13 @@ type StepMetric struct {
 	RoundTrips      int64         // queries the operator sent to stores
 
 	// L3 breakdown of the operator's store calls (ExecOptions.Breakdown): sending to the first row,
-	// receiving the rest, and decoding values. The remainder of Duration is the executor's own work.
+	// receiving the rest, and decoding values, summed over the calls (parallel calls overlap, so the sum can
+	// exceed Duration). StoreWall is the time at least one of the operator's store calls was open (overlaps
+	// counted once); Duration minus StoreWall is the executor's own work. Bytes is the size of the values
+	// received, estimated from the drivers' values (not the bytes on the wire).
 	FirstRow, Receive, Decode time.Duration
+	StoreWall                 time.Duration
+	Bytes                     int64
 	// Profiles are the stores' own reports (L4, ExecOptions.StoreProfile), one per store call.
 	Profiles []StoreProfile
 	// Rounds are the rounds of a RoundExpand (one sequence per call of the operator).
@@ -38,6 +43,11 @@ type RoundMetric struct {
 	Kept     int            `json:"kept"`     // partial paths kept for the next round
 	Ends     int            `json:"ends"`     // rows emitted in the round
 	Duration time.Duration  `json:"duration_ns"`
+	// Graph is the round query on Neo4j, Fetch reading element values from their stores (per store in
+	// FetchBy); the rest of Duration is the coordinator's work (conditions, rules, frontier).
+	Graph   time.Duration            `json:"graph_ns"`
+	Fetch   time.Duration            `json:"fetch_ns"`
+	FetchBy map[string]time.Duration `json:"fetch_by_ns,omitempty"`
 }
 
 // StoreProfile is a store's own report on one query (L4): Neo4j PROFILE, MySQL EXPLAIN ANALYZE,
@@ -61,6 +71,29 @@ type StoreProfile struct {
 	Cache       map[string]int64 `json:"cache,omitempty"`
 	// CPU is the store's CPU time for the query, when it tells (Neo4j started with db.track_query_cpu_time).
 	CPU time.Duration `json:"cpu_ns,omitempty"`
+	// Phases are the parts of the store's work as it reports them, in plan order (parents before children).
+	// PhaseTime says what a phase's Time covers: PhaseInclusive (its inputs included), PhaseSelf (its own
+	// work only; parallel workers summed) or empty when the store gives no times per phase.
+	Phases    []Phase `json:"phases,omitempty"`
+	PhaseTime string  `json:"phase_time,omitempty"`
+}
+
+// PhaseTime values.
+const (
+	PhaseInclusive = "inclusive"
+	PhaseSelf      = "self"
+)
+
+// Phase is one part of a store's work on a query (L4): an operator of its plan (Neo4j, MySQL, MongoDB,
+// ClickHouse), a kind of trace event (Cassandra) or a step of a key-value read. Hits are the store's units of
+// work (db hits, keys or documents examined, keys read); fields the store does not give stay 0.
+type Phase struct {
+	Name  string        `json:"name"`
+	Depth int           `json:"depth"` // nesting in the store's plan, 0 at the top
+	Time  time.Duration `json:"time_ns"`
+	Rows  int64         `json:"rows"`
+	Hits  int64         `json:"hits"`
+	Bytes int64         `json:"bytes"`
 }
 
 // Result is the result and the measurements of one query execution. PlanTime is parsing and

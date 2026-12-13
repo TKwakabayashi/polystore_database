@@ -10,10 +10,12 @@ import (
 
 // Report is what one store call measured (L3): FirstRow is from sending to the first row, Receive the
 // rest of the reception (the receiver's work excluded), Decode turning raw values into executor values.
-// Profile is the store's own report (L4), set only when asked and the database is a Profiler.
+// Bytes is the size of the raw values received (PayloadSize). Profile is the store's own report (L4), set
+// only when asked and the database is a Profiler.
 type Report struct {
 	FirstRow, Receive, Decode time.Duration
 	Rows                      int
+	Bytes                     int64
 	Profile                   *result.StoreProfile
 }
 
@@ -32,4 +34,32 @@ type CacheCounter interface {
 	CacheCounters(ctx context.Context, reg *conn.Registry) (map[string]int64, error)
 	// CacheSummary turns a difference of the counters into cache hits, misses and bytes read from files.
 	CacheSummary(delta map[string]int64) (hits, misses, readBytes int64)
+}
+
+// PayloadSize estimates the bytes of a raw driver value: the length of strings and byte slices, 8 for numbers
+// and times, the sum of the parts for lists and maps. It tells how much a call carried, not the wire bytes.
+func PayloadSize(v any) int64 {
+	switch x := v.(type) {
+	case nil:
+		return 0
+	case string:
+		return int64(len(x))
+	case []byte:
+		return int64(len(x))
+	case bool:
+		return 1
+	case []any:
+		var n int64
+		for _, e := range x {
+			n += PayloadSize(e)
+		}
+		return n
+	case map[string]any:
+		var n int64
+		for k, e := range x {
+			n += int64(len(k)) + PayloadSize(e)
+		}
+		return n
+	}
+	return 8
 }
